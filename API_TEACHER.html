@@ -2911,15 +2911,16 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Success Response � 200 OK:</strong></p>
+<p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-  <span class="hljs-attr">"total_purchased"</span>: <span class="hljs-string">"integer � Total students who bought this lecture"</span>,
-  <span class="hljs-attr">"total_submitted"</span>: <span class="hljs-string">"integer � Students who submitted"</span>,
-  <span class="hljs-attr">"total_in_progress"</span>: <span class="hljs-string">"integer � Students who started but didn't submit"</span>,
+  <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"string (decimal) — Maximum possible score"</span>,
+  <span class="hljs-attr">"total_purchased"</span>: <span class="hljs-string">"integer — Total students who bought this lecture"</span>,
+  <span class="hljs-attr">"total_submitted"</span>: <span class="hljs-string">"integer — Students who submitted"</span>,
+  <span class="hljs-attr">"total_in_progress"</span>: <span class="hljs-string">"integer — Students who started but didn't submit"</span>,
   <span class="hljs-attr">"count"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"next"</span>: <span class="hljs-string">"string (URL) | null"</span>,
   <span class="hljs-attr">"previous"</span>: <span class="hljs-string">"string (URL) | null"</span>,
@@ -2928,21 +2929,29 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
       <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"phone_number"</span>: <span class="hljs-string">"string — Student's phone number"</span>,
+      <span class="hljs-attr">"father_number"</span>: <span class="hljs-string">"string | null — Father's phone number"</span>,
+      <span class="hljs-attr">"mother_number"</span>: <span class="hljs-string">"string | null — Mother's phone number"</span>,
       <span class="hljs-attr">"is_purchased"</span>: <span class="hljs-string">"boolean"</span>,
       <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
       <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
       <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer | null"</span>,
-      <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+      <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Raw score value"</span>,
+      <span class="hljs-attr">"score_display"</span>: <span class="hljs-string">"string | null — Formatted as '47 / 50'"</span>,
+      <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"string (decimal) — Maximum possible score"</span>,
       <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
-      <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>
+      <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
+      <span class="hljs-attr">"time_taken"</span>: <span class="hljs-string">"string | null — e.g. '5m 23s'"</span>,
+      <span class="hljs-attr">"is_score_visible"</span>: <span class="hljs-string">"boolean | null — Whether score is released to student"</span>,
+      <span class="hljs-attr">"are_answers_visible"</span>: <span class="hljs-string">"boolean | null — Whether correct answers are released"</span>
     }
   ]
 }
 </div></code></pre>
 <p><strong>Business rules:</strong></p>
 <ul>
-<li>Only shows students who <strong>purchased</strong> the lecture � non-buyers are excluded</li>
+<li>Only shows students who <strong>purchased</strong> the lecture — non-buyers are excluded</li>
 <li>Use <code>?quiz_status=not_started</code> to find students who haven't attempted</li>
 <li>Use <code>?quiz_status=in_progress</code> to find students who started but didn't finish</li>
 <li>Use <code>?quiz_status=submitted</code> to see only completed attempts</li>
