@@ -411,6 +411,8 @@ code {
 <ul>
 <li><a href="#post-coursespurchasesbuy">POST /courses/purchases/buy/</a></li>
 <li><a href="#get-coursespurchasesmy">GET /courses/purchases/</a></li>
+<li><a href="#post-coursespurchasespkstart-watching">POST /courses/purchases/&lt;pk&gt;/start-watching/</a></li>
+<li><a href="#get-coursespurchasespkactive-session">GET /courses/purchases/&lt;pk&gt;/active-session/</a></li>
 </ul>
 </li>
 <li><a href="#7-video-playback">Video Playback</a>
@@ -1005,7 +1007,12 @@ code {
             <span class="hljs-attr">"effective_expiry"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>,
             <span class="hljs-attr">"is_expired"</span>: <span class="hljs-string">"Boolean"</span>,
             <span class="hljs-attr">"extra_days"</span>: <span class="hljs-string">"Integer"</span>,
-            <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"String — Decimal as string"</span>
+            <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"String — Decimal as string"</span>,
+            <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-string">"Integer — Maximum viewing sessions (default: 4)"</span>,
+            <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-string">"Integer — Viewing sessions consumed"</span>,
+            <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-string">"Integer — Remaining sessions"</span>,
+            <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-string">"Boolean — Whether a 6-hour window is open"</span>,
+            <span class="hljs-attr">"active_session"</span>: <span class="hljs-string">"Object — LectureViewingSession data (if active)"</span>
           }
         }
       ]
@@ -1014,7 +1021,7 @@ code {
 }
 </div></code></pre>
 <blockquote>
-<p><strong>Note:</strong> The <code>purchase</code> object is only included if <code>is_purchased</code> is <code>true</code>.</p>
+<p><strong>Note:</strong> The <code>purchase</code> object is only included if <code>is_purchased</code> is <code>true</code>. When present, it includes <code>max_watch_count</code>, <code>sessions_used</code>, <code>sessions_remaining</code>, <code>has_active_session</code>, and <code>active_session</code> (if a 6-hour viewing window is open).</p>
 </blockquote>
 <p><strong>Error Responses:</strong></p>
 <table>
@@ -1217,7 +1224,9 @@ code {
       <span class="hljs-attr">"reopened_by"</span>: <span class="hljs-string">"String | null"</span>,
       <span class="hljs-attr">"reopened_at"</span>: <span class="hljs-string">"DateTime"</span>
     }
-  ]
+  ],
+  <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-string">"Integer — Maximum viewing sessions (default: 4)"</span>,
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-string">"Integer — Viewing sessions consumed"</span>
 }
 </div></code></pre>
 <p><strong>Error Responses:</strong></p>
@@ -1267,10 +1276,140 @@ code {
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Success Response — 200 OK:</strong> Array of purchased lectures.</p>
 <hr>
+<h3 id="post-coursespurchasespkstart-watching"><code>POST /courses/purchases/&lt;pk&gt;/start-watching/</code></h3>
+<p><strong>Description:</strong> Start a 6-hour viewing session for a purchased lecture. If there's already an active session (within 6h), returns the existing session. If not, creates a new 6h session and increments <code>sessions_used</code>.</p>
+<p><strong>Authentication:</strong> Student (must own the purchase)</p>
+<p><strong>Request Body:</strong> None</p>
+<p><strong>Success Response — 200 OK (existing session resumed):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"session"</span>: {
+    <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"purchase"</span>: <span class="hljs-number">5</span>,
+    <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"2026-07-26T10:00:00Z"</span>,
+    <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-26T16:00:00Z"</span>,
+    <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"remaining_seconds"</span>: <span class="hljs-number">21540</span>
+  },
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>,
+  <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Resuming existing session."</span>
+}
+</div></code></pre>
+<p><strong>Success Response — 201 Created (new session):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"session"</span>: {
+    <span class="hljs-attr">"id"</span>: <span class="hljs-number">2</span>,
+    <span class="hljs-attr">"purchase"</span>: <span class="hljs-number">5</span>,
+    <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"2026-07-26T10:00:00Z"</span>,
+    <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-26T16:00:00Z"</span>,
+    <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"remaining_seconds"</span>: <span class="hljs-number">21599</span>
+  },
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">2</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">2</span>,
+  <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Session started. You have 6 hours to watch all videos."</span>
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>No student profile</td>
+<td><code>{&quot;error&quot;: &quot;Student profile not found.&quot;}</code></td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>Purchase expired</td>
+<td><code>{&quot;error&quot;: &quot;Your access to this lecture has expired.&quot;}</code></td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>All sessions used</td>
+<td><code>{&quot;error&quot;: &quot;You have used all your viewing sessions. Contact your teacher to reopen access.&quot;, &quot;sessions_used&quot;: 4, &quot;sessions_remaining&quot;: 0}</code></td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Purchase not found</td>
+<td><code>{&quot;detail&quot;: &quot;Not found.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Business Rules:</strong></p>
+<ul>
+<li>Each &quot;Start watching&quot; click consumes 1 session from <code>max_watch_count</code> (default 4).</li>
+<li>A session lasts 6 hours. Within that window, the student can watch all videos freely.</li>
+<li>If the student already has an active session, it is reused — no additional session consumed.</li>
+<li>Sessions are per-purchase, not per-video — one session unlocks all videos in the lecture.</li>
+</ul>
+<hr>
+<h3 id="get-coursespurchasespkactive-session"><code>GET /courses/purchases/&lt;pk&gt;/active-session/</code></h3>
+<p><strong>Description:</strong> Check for an active viewing session for a purchased lecture. Read-only — no session is created. Frontend uses this to decide which button to show: &quot;Start watching&quot; (no active session) or &quot;Resume watching&quot; (active session).</p>
+<p><strong>Authentication:</strong> Student (must own the purchase)</p>
+<p><strong>Success Response — 200 OK (active session exists):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">true</span>,
+  <span class="hljs-attr">"session"</span>: {
+    <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"purchase"</span>: <span class="hljs-number">5</span>,
+    <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"2026-07-26T10:00:00Z"</span>,
+    <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-26T16:00:00Z"</span>,
+    <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"remaining_seconds"</span>: <span class="hljs-number">12000</span>
+  },
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>
+}
+</div></code></pre>
+<p><strong>Success Response — 200 OK (no active session, purchase still active):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">false</span>,
+  <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>,
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>
+}
+</div></code></pre>
+<p><strong>Success Response — 200 OK (purchase expired):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">false</span>,
+  <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">true</span>,
+  <span class="hljs-attr">"error"</span>: <span class="hljs-string">"Your access to this lecture has expired."</span>
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>No student profile</td>
+<td><code>{&quot;error&quot;: &quot;Student profile not found.&quot;}</code></td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Purchase not found</td>
+<td><code>{&quot;detail&quot;: &quot;Not found.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
 <h2 id="7-video-playback">7. Video Playback</h2>
 <hr>
 <h3 id="get-coursesvideosidplay"><code>GET /courses/videos/&lt;id&gt;/play/</code></h3>
-<p><strong>Description:</strong> Get a playback URL for a video. Enforces purchase check, expiry, watching limits, and prerequisites before returning the URL. With MediaCage Basic DRM enabled, the URL is a direct HLS manifest — no token needed since DRM handles encryption.</p>
+<p><strong>Description:</strong> Get a playback URL for a video. Enforces purchase check, expiry, active viewing session check, and prerequisites before returning the URL. With MediaCage Basic DRM enabled, the URL is a direct HLS manifest — no token needed since DRM handles encryption.</p>
 <p><strong>Authentication:</strong> Student (must have purchased the lecture)</p>
 <p><strong>Request Body:</strong> None</p>
 <p><strong>Success Response — 200 OK:</strong></p>
@@ -1296,7 +1435,7 @@ code {
 <td><code>403</code></td>
 </tr>
 <tr>
-<td>Maximum watching limit reached (default: 4)</td>
+<td>No active viewing session</td>
 <td><code>403</code></td>
 </tr>
 <tr>
@@ -1331,8 +1470,8 @@ code {
 </tr>
 <tr>
 <td><code>403</code></td>
-<td>Watching limit</td>
-<td><code>{&quot;error&quot;: &quot;You have reached the maximum watching limit...&quot;}</code></td>
+<td>No active session</td>
+<td><code>{&quot;error&quot;: &quot;No active viewing session. Click \&quot;Start watching\&quot; to begin a 6-hour session.&quot;, &quot;sessions_used&quot;: 1, &quot;sessions_remaining&quot;: 3}</code></td>
 </tr>
 <tr>
 <td><code>403</code></td>
@@ -1368,10 +1507,11 @@ code {
       <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span>,
       <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
       <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"cumulative_watch_seconds"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-string">"Integer | null"</span>,
-      <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-string">"Decimal"</span>,
+      <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-string">"Decimal — Based on cumulative_watch_seconds"</span>,
+      <span class="hljs-attr">"position_percentage"</span>: <span class="hljs-string">"Decimal — Based on progress_seconds (furthest position)"</span>,
       <span class="hljs-attr">"is_completed"</span>: <span class="hljs-string">"Boolean"</span>,
-      <span class="hljs-attr">"watch_count"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"last_watched_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>,
       <span class="hljs-attr">"platform_data"</span>: <span class="hljs-string">"Object | null"</span>
     }
@@ -1380,13 +1520,14 @@ code {
 </div></code></pre>
 <hr>
 <h3 id="post-coursesprogressupdate">POST /courses/progress/update/</h3>
-<p><strong>Description:</strong> Update watch progress for a video.</p>
+<p><strong>Description:</strong> Update watch progress for a video. Requires an active viewing session (see start-watching endpoint).</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Content-Type:</strong> <code>application/json</code></p>
 <p><strong>Request Body:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"video"</span>: <span class="hljs-string">"Integer (Required) — Video ID"</span>,
-  <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-string">"Integer (Required) — Total seconds watched"</span>,
+  <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-string">"Integer (Required) — Current playback position (furthest point reached)"</span>,
+  <span class="hljs-attr">"cumulative_watch_seconds"</span>: <span class="hljs-string">"Integer (Optional) — Cumulative wall-clock seconds genuinely watched while playing"</span>,
   <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-string">"Integer (Optional) — Total video duration"</span>,
   <span class="hljs-attr">"platform_data"</span>: <span class="hljs-string">"Object (Optional) — Platform-specific data"</span>
 }
@@ -1397,10 +1538,11 @@ code {
   <span class="hljs-attr">"student"</span>: <span class="hljs-string">"Integer"</span>,
   <span class="hljs-attr">"video"</span>: <span class="hljs-string">"Integer"</span>,
   <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"cumulative_watch_seconds"</span>: <span class="hljs-string">"Integer"</span>,
   <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-string">"Integer | null"</span>,
-  <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-string">"Decimal"</span>,
+  <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-string">"Decimal — Based on cumulative_watch_seconds"</span>,
+  <span class="hljs-attr">"position_percentage"</span>: <span class="hljs-string">"Decimal — Based on progress_seconds (furthest position)"</span>,
   <span class="hljs-attr">"is_completed"</span>: <span class="hljs-string">"Boolean"</span>,
-  <span class="hljs-attr">"watch_count"</span>: <span class="hljs-string">"Integer"</span>,
   <span class="hljs-attr">"last_watched_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>,
   <span class="hljs-attr">"platform_data"</span>: <span class="hljs-string">"Object | null"</span>
 }
@@ -1425,14 +1567,24 @@ code {
 <td>Lecture not purchased</td>
 <td><code>{&quot;detail&quot;: &quot;You must purchase this lecture to track progress.&quot;}</code></td>
 </tr>
+<tr>
+<td><code>403</code></td>
+<td>No active session</td>
+<td><code>{&quot;error&quot;: &quot;No active viewing session. Click \&quot;Start watching\&quot; to begin a 6-hour session.&quot;, &quot;sessions_used&quot;: 1, &quot;sessions_remaining&quot;: 3}</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>Progress only increases; lower values are ignored.</li>
-<li><code>is_completed</code> is auto-set to <code>true</code> when <code>progress_percentage &gt;= 90%</code>.</li>
-<li><code>watch_count</code> increments on each update.</li>
-<li>Student must have purchased the lecture.</li>
+<li>Two independent values are tracked:
+<ul>
+<li><code>progress_seconds</code> — furthest playback position reached (only increases). Prevents cheating by skipping ahead.</li>
+<li><code>cumulative_watch_seconds</code> — cumulative wall-clock time spent playing (only increases). Prevents cheating by scrubbing to the end.</li>
+</ul>
+</li>
+<li><code>is_completed</code> requires <strong>both</strong> values to reach &gt;= 90% of <code>duration_seconds</code>. A student cannot complete a video by scrubbing or by watching only the first 30% repeatedly.</li>
+<li>Send <code>cumulative_watch_seconds</code> ONLY on milestones (25%, 50%, 75%, 90%) — not every request. The frontend tracks cumulative time locally via <code>localStorage</code> and reports it in batches.</li>
+<li>Student must have purchased the lecture and have an active viewing session.</li>
 </ul>
 <hr>
 <h3 id="get-coursesprogressvideoid"><code>GET /courses/progress/&lt;video_id&gt;/</code></h3>
@@ -1460,12 +1612,12 @@ code {
 <h2 id="9-balance">9. Balance</h2>
 <hr>
 <h3 id="get-paymentsbalance">GET /payments/balance/</h3>
-<p><strong>Description:</strong> Get all course balances for the authenticated student. Shows available balance per course.</p>
+<p><strong>Description:</strong> Get all course balances for the authenticated student. Returns one entry per approved-enrolled course, with the student's available balance. <strong>Newly approved students with no transaction history are included with <code>balance: &quot;0.00&quot;</code>.</strong></p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>[
   {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+    <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer | null — null if no CourseBalance record exists (balance is 0)"</span>,
     <span class="hljs-attr">"student"</span>: <span class="hljs-string">"Integer"</span>,
     <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"String"</span>,
     <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"String"</span>,
@@ -1473,11 +1625,17 @@ code {
     <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
     <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"String"</span>,
     <span class="hljs-attr">"teacher_picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
-    <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"String — Decimal as string (e.g. '150.00')"</span>,
-    <span class="hljs-attr">"updated_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>
+    <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"String — Decimal as string (e.g. '150.00' or '0.00')"</span>,
+    <span class="hljs-attr">"updated_at"</span>: <span class="hljs-string">"DateTime (ISO 8601) | null"</span>
   }
 ]
 </div></code></pre>
+<p><strong>Business Rules:</strong></p>
+<ul>
+<li>Shows ALL approved-enrolled courses, even if the student has never redeemed a code</li>
+<li>Courses with no <code>CourseBalance</code> record return <code>balance: &quot;0.00&quot;</code> and <code>id: null</code></li>
+<li>Once the student redeems a code or receives a recharge, a <code>CourseBalance</code> record is created and <code>id</code> becomes non-null</li>
+</ul>
 <hr>
 <h3 id="get-coursesidbalance"><code>GET /courses/&lt;id&gt;/balance/</code></h3>
 <p><strong>Description:</strong> Get a student's balance for a specific course. Returns a single balance value for the given course.</p>

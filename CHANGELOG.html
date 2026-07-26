@@ -367,9 +367,282 @@ code {
   </script>
 <h1 id="edutrack-api-changelog">EduTrack API Changelog</h1>
 <blockquote>
-<p><strong>Last Updated:</strong> July 24, 2026</p>
+<p><strong>Last Updated:</strong> July 26, 2026</p>
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
+<hr>
+<h2 id="video-progress-tracking--dual-value-completion">Video Progress Tracking — Dual-Value Completion</h2>
+<h3 id="post-coursesprogressupdate--videowatchprogress-model"><code>POST /courses/progress/update/</code> &amp; <code>VideoWatchProgress</code> model</h3>
+<p><strong>Before:</strong> <code>progress_seconds</code> tracked only the furthest playhead position. A student could scrub to 90% in 5 seconds and get <code>is_completed</code> without actually watching. Frontend sent updates every 5-30 seconds.</p>
+<p><strong>After:</strong> Added <code>cumulative_watch_seconds</code> field. <code>is_completed</code> now requires <strong>both</strong> conditions:</p>
+<ul>
+<li><code>progress_seconds &gt;= duration * 0.9</code> (must reach the end — prevents watching only the beginning on repeat)</li>
+<li><code>cumulative_watch_seconds &gt;= duration * 0.9</code> (must genuinely watch enough — prevents scrubbing to the end)</li>
+</ul>
+<p><strong>New response fields:</strong></p>
+<ul>
+<li><code>cumulative_watch_seconds</code> — total wall-clock seconds played (not paused/buffering)</li>
+<li><code>position_percentage</code> — percentage based on <code>progress_seconds</code> (furthest position)</li>
+</ul>
+<p><strong>Request changes:</strong></p>
+<ul>
+<li><code>progress_seconds</code> — still required, still the current playback position</li>
+<li><code>cumulative_watch_seconds</code> — new, optional, <strong>send only on milestones</strong> (25%/50%/75%/90%)</li>
+<li>Frontend tracks cumulative time in <code>localStorage</code> — survives page refreshes</li>
+<li>Total requests per video drops from ~30 to ~5-6</li>
+</ul>
+<p><strong>Why:</strong> Accurate completion tracking without hammering the backend. A 10-min video requires the student to genuinely play &gt;= 9 minutes AND reach &gt;= 9 minutes position to complete.</p>
+<hr>
+<h2 id="balance-endpoint--now-shows-all-enrolled-courses">Balance Endpoint — Now Shows All Enrolled Courses</h2>
+<h3 id="get-paymentsbalance--shows-0-balance-for-new-students"><code>GET /payments/balance/</code> — Shows 0 balance for new students</h3>
+<p><strong>Before:</strong> Only returned courses where a <code>CourseBalance</code> record existed (i.e., the student had redeemed a code or received a recharge). Newly approved students with no transactions saw <code>{&quot;count&quot;: 0, &quot;results&quot;: []}</code>.</p>
+<p><strong>After:</strong> Returns ALL approved-enrolled courses. Courses without a <code>CourseBalance</code> record show <code>&quot;balance&quot;: &quot;0.00&quot;</code> and <code>&quot;id&quot;: null</code>.</p>
+<pre class="hljs"><code><div>{<span class="hljs-attr">"id"</span>: <span class="hljs-literal">null</span>, <span class="hljs-attr">"course"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry"</span>, <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"0.00"</span>, ...}
+{<span class="hljs-attr">"id"</span>: <span class="hljs-number">5</span>,    <span class="hljs-attr">"course"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Physics"</span>,   <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"150.00"</span>, ...}
+</div></code></pre>
+<p><strong>Why:</strong> A student with 0 balance should see their enrolled courses listed, not an empty page.</p>
+<hr>
+<h2 id="single-session-enforcement-students-only">Single-Session Enforcement (Students Only)</h2>
+<h3 id="post-accountslogin--immediate-invalidation-of-previous-sessions"><code>POST /accounts/login/</code> — Immediate invalidation of previous sessions</h3>
+<p><strong>Before:</strong> Logging in from a new device did NOT invalidate the previous device's tokens. A student could share their credentials and both devices would work simultaneously.</p>
+<p><strong>After:</strong> Added <code>token_version</code> field to the <code>User</code> model. Each student login increments <code>token_version</code> and embeds it in both the access and refresh tokens. Every API request verifies the token's version matches the user's current version.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Student A logs in, shares credentials with B</td>
+<td>Both watch simultaneously</td>
+<td>B logs in → A's next API request gets <strong>immediate 401</strong></td>
+</tr>
+<tr>
+<td>A's refresh token cookie</td>
+<td>Works for 7 days</td>
+<td><strong>Rejected immediately</strong> — version mismatch</td>
+</tr>
+<tr>
+<td>A tries to refresh after B logs in</td>
+<td>Succeeds (gets new tokens)</td>
+<td><strong>401</strong> — refresh endpoint checks version too</td>
+</tr>
+<tr>
+<td>A's already-loaded video player</td>
+<td>Keeps playing via cached Bunny URL</td>
+<td>Keeps playing <strong>until player reloads or session expires</strong> (Bunny URL is unsigned, but can't get new URLs)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Affected files:</strong></p>
+<ul>
+<li><code>accounts/models.py</code> — added <code>token_version</code> field</li>
+<li><code>accounts/views.py</code> — <code>LoginView</code> increments + embeds version; <code>TokenRefreshView</code> checks version</li>
+<li><code>accounts/authentication.py</code> — <code>CookieJWTAuthentication</code> checks version on every API call</li>
+</ul>
+<p><strong>New error response for invalidated sessions:</strong></p>
+<pre class="hljs"><code><div>{<span class="hljs-attr">"error"</span>: <span class="hljs-string">"Session invalidated by a new login on another device."</span>}
+</div></code></pre>
+<hr>
+<h2 id="session-based-watch-counting">Session-Based Watch Counting</h2>
+<h3 id="new-model-lectureviewingsession">New Model: <code>LectureViewingSession</code></h3>
+<p>A model that tracks 6-hour viewing windows for a purchased lecture.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>purchase</code></td>
+<td>FK → PurchasedLecture</td>
+<td>The purchased lecture this session belongs to</td>
+</tr>
+<tr>
+<td><code>student</code></td>
+<td>FK → StudentProfile</td>
+<td>The student who started this session</td>
+</tr>
+<tr>
+<td><code>started_at</code></td>
+<td>DateTime</td>
+<td>When the session started (auto-now)</td>
+</tr>
+<tr>
+<td><code>expires_at</code></td>
+<td>DateTime</td>
+<td>When the session expires (started_at + 6 hours)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Properties:</strong> <code>is_active</code> (true if <code>now &lt; expires_at</code>), <code>remaining_seconds</code> (positive int, 0 if expired)</p>
+<p><strong><code>SESSION_DURATION_HOURS = 6</code></strong></p>
+<h3 id="new-fields-on-purchasedlecture">New Fields on <code>PurchasedLecture</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sessions_used</code></td>
+<td>PositiveIntegerField (default=0)</td>
+<td>How many 6-hour viewing sessions have been consumed</td>
+</tr>
+</tbody>
+</table>
+<p><code>max_watch_count</code> (default=4) is now interpreted as <strong>maximum viewing sessions</strong>, not maximum per-video watches.</p>
+<h3 id="removed-model-logic">Removed Model Logic</h3>
+<p><code>VideoWatchProgress.update_progress()</code> — removed all <code>watch_count</code>/session increment logic. Now only tracks <code>progress_seconds</code>, <code>duration_seconds</code>, and <code>is_completed</code>. No more 5-minute gap session detection.</p>
+<hr>
+<h3 id="new-endpoints">New Endpoints</h3>
+<h4 id="post-coursespurchasespkstart-watching"><code>POST /courses/purchases/&lt;pk&gt;/start-watching/</code></h4>
+<p>If there's an active session (within 6h), returns existing session. Otherwise creates a new 6h session and increments <code>sessions_used</code>.</p>
+<p><strong>Success Response — 200 (existing session):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"session"</span>: { <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"purchase"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"remaining_seconds"</span>: <span class="hljs-number">21540</span> },
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>,
+  <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Resuming existing session."</span>
+}
+</div></code></pre>
+<p><strong>Success Response — 201 (new session):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"session"</span>: { <span class="hljs-attr">"id"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"purchase"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"remaining_seconds"</span>: <span class="hljs-number">21599</span> },
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">2</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">2</span>,
+  <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Session started. You have 6 hours to watch all videos."</span>
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>No student profile</td>
+<td><code>{&quot;error&quot;: &quot;Student profile not found.&quot;}</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td>Purchase expired</td>
+<td><code>{&quot;error&quot;: &quot;Your access to this lecture has expired.&quot;}</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td>All sessions used</td>
+<td><code>{&quot;error&quot;: &quot;You have used all your viewing sessions...&quot;, &quot;sessions_used&quot;: 4, &quot;sessions_remaining&quot;: 0}</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="get-coursespurchasespkactive-session"><code>GET /courses/purchases/&lt;pk&gt;/active-session/</code></h4>
+<p>Returns the current active session status for a purchase. No session is created — this is read-only.</p>
+<p><strong>Response — Active session:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">true</span>,
+  <span class="hljs-attr">"session"</span>: { <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"purchase"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"remaining_seconds"</span>: <span class="hljs-number">12000</span> },
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>
+}
+</div></code></pre>
+<p><strong>Response — No active session:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">false</span>,
+  <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>,
+  <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>
+}
+</div></code></pre>
+<p><strong>Response — Purchase expired:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">false</span>,
+  <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">true</span>,
+  <span class="hljs-attr">"error"</span>: <span class="hljs-string">"Your access to this lecture has expired."</span>
+}
+</div></code></pre>
+<hr>
+<h3 id="modified-endpoints">Modified Endpoints</h3>
+<h4 id="get-coursesvideospkplay"><code>GET /courses/videos/&lt;pk&gt;/play/</code></h4>
+<p><strong>Removed</strong> old check: <code>SUM(VideoWatchProgress.watch_count) &gt;= purchase.max_watch_count</code></p>
+<p><strong>Added</strong> check: must have an active <code>LectureViewingSession</code> (<code>expires_at &gt; now</code>)</p>
+<p>If no active session → <code>403</code> with <code>{&quot;error&quot;: &quot;No active viewing session. Click \&quot;Start watching\&quot; to begin a 6-hour session.&quot;, &quot;sessions_used&quot;: 1, &quot;sessions_remaining&quot;: 3}</code></p>
+<h4 id="post-coursesprogressupdate"><code>POST /courses/progress/update/</code></h4>
+<p><strong>Removed</strong> old check: <code>SUM(watch_count) &gt;= max_watch_count</code></p>
+<p><strong>Added</strong> same session check as the play endpoint — requires an active <code>LectureViewingSession</code>.</p>
+<h4 id="patch-coursespurchasespkreopen"><code>PATCH /courses/purchases/&lt;pk&gt;/reopen/</code></h4>
+<p><strong>Instead of</strong> resetting <code>VideoWatchProgress.watch_count</code> to 0</p>
+<p><strong>Now resets</strong> <code>purchase.sessions_used</code> to 0 and deletes all <code>LectureViewingSession</code> records for that purchase.</p>
+<h4 id="get-coursesidlectures"><code>GET /courses/&lt;id&gt;/lectures/</code></h4>
+<p>Purchase object now includes:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_watch_count</code></td>
+<td>Integer</td>
+<td>Maximum viewing sessions (default: 4)</td>
+</tr>
+<tr>
+<td><code>sessions_used</code></td>
+<td>Integer</td>
+<td>How many sessions have been consumed</td>
+</tr>
+<tr>
+<td><code>sessions_remaining</code></td>
+<td>Integer</td>
+<td>Remaining sessions (<code>max - used</code>)</td>
+</tr>
+<tr>
+<td><code>has_active_session</code></td>
+<td>Boolean</td>
+<td>Whether a 6-hour window is currently open</td>
+</tr>
+<tr>
+<td><code>active_session</code></td>
+<td>Object</td>
+<td>LectureViewingSession data (if active)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 id="serializer-changes">Serializer Changes</h3>
+<ul>
+<li><strong>New</strong> <code>LectureViewingSessionSerializer</code>: fields <code>[id, purchase, started_at, expires_at, is_active, remaining_seconds]</code></li>
+<li><code>PurchasedLectureSerializer</code> now includes <code>sessions_used</code></li>
+<li><code>StudentPurchaseInfoSerializer</code> now includes <code>sessions_used</code></li>
+<li><code>VideoWatchProgressSerializer</code> no longer returns <code>watch_count</code> (still exists on model but unused)</li>
+</ul>
+<hr>
+<h3 id="general-concept">General Concept</h3>
+<p>Instead of per-video session tracking (which was unreliable with internet cuts, page refreshes), the system now uses <strong>per-entry session tracking</strong>:</p>
+<ol>
+<li>Student clicks &quot;Start watching&quot; → 1 session consumed from <code>max_watch_count</code> (default 4)</li>
+<li>6-hour window opens → all videos in the lecture are freely accessible</li>
+<li>Within 6 hours → can watch any video, refresh page, internet cuts — all fine</li>
+<li>After 6 hours → must click &quot;Start watching&quot; again → consumes another session</li>
+<li>If all 4 sessions used → must contact teacher for reopen (which resets <code>sessions_used</code> to 0)</li>
+</ol>
 <hr>
 <h2 id="homework">Homework</h2>
 <h3 id="get-learninghomeworksidsubmissions--complete-rewrite"><code>GET /learning/homeworks/&lt;id&gt;/submissions/</code> — Complete Rewrite</h3>

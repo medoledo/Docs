@@ -1170,10 +1170,10 @@ Page 1 of 2 â€” [Next â–º]
 <p><strong>Reopen flow:</strong></p>
 <ol>
 <li>Teacher clicks <strong>[Reopen]</strong> on an expired row</li>
-<li>Confirmation dialog: student name, original <code>expires_at</code>, extra days already granted (<code>extra_days</code>), reopens used (<code>reopen_logs.length</code>), remaining (<code>2 - logs.length</code>), <strong>watch count will be reset to 0</strong></li>
-<li>Confirm â†’ <code>PATCH /courses/purchases/&lt;id&gt;/reopen/</code> (no body)</li>
-<li>On success â†’ re-fetch <code>students-progress/</code> for that page</li>
-<li><code>extra_days</code> increments, <code>is_expired</code> recalculates, <code>can_reopen</code> updates, <strong>watch count is reset to 0</strong> so the student can watch again</li>
+<li>Confirmation dialog: student name, original <code>expires_at</code>, extra days already granted (<code>extra_days</code>), reopens used (<code>reopen_logs.length</code>), remaining (<code>2 - logs.length</code>), <strong>sessions_used will be reset to 0</strong></li>
+<li>Confirm → <code>PATCH /courses/purchases/&lt;id&gt;/reopen/</code> (no body)</li>
+<li>On success → re-fetch <code>students-progress/</code> for that page</li>
+<li><code>extra_days</code> increments, <code>is_expired</code> recalculates, <code>can_reopen</code> updates, <strong>sessions_used is reset to 0</strong> so the student can start new viewing sessions</li>
 </ol>
 <hr>
 <h3 id="view-modal-%C3%A2%E2%82%AC-full-student-detail">[View] Modal â€” Full Student Detail</h3>
@@ -1216,7 +1216,7 @@ Page 1 of 2 â€” [Next â–º]
 </tr>
 <tr>
 <td><strong>Purchase Info</strong></td>
-<td>Status, paid amount, dates, reopen info</td>
+<td>Status, paid amount, dates, reopen info, sessions used/remaining</td>
 <td><code>purchase</code> object</td>
 </tr>
 <tr>
@@ -1849,7 +1849,7 @@ Shows every transaction with balance_before â†’ balance_after:
 </tr>
 </tbody>
 </table>
-<p><strong>Response includes:</strong> student info, enrollment status, balance, ALL lectures (bought + not bought) with per-lecture homework/quiz/video progress, purchases (with watch counts/expiry), quiz submissions, exam submissions, homework submissions.</p>
+<p><strong>Response includes:</strong> student info, enrollment status, balance, ALL lectures (bought + not bought) with per-lecture homework/quiz/video progress, purchases (with sessions/expiry), quiz submissions, exam submissions, homework submissions.</p>
 <p><strong>Balance history (separate):</strong> <code>GET /payments/transactions/?student=X</code> â€” full ledger with balance_before and balance_after for every code redemption and lecture purchase.</p>
 <hr>
 <h3 id="page-11-assistants-page-teachers-only">Page 11: Assistants Page (Teachers Only)</h3>
@@ -2764,7 +2764,20 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
           <span class="hljs-attr">"purchase"</span>: {
             <span class="hljs-attr">"id"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"2026-07-01T10:00:00Z"</span>,
             <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-31T10:00:00Z"</span>,
-            <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"40.00"</span>
+            <span class="hljs-attr">"effective_expiry"</span>: <span class="hljs-string">"2026-07-31T10:00:00Z"</span>,
+            <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"40.00"</span>,
+            <span class="hljs-attr">"extra_days"</span>: <span class="hljs-number">0</span>,
+            <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-number">4</span>,
+            <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+            <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>,
+            <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">true</span>,
+            <span class="hljs-attr">"active_session"</span>: {
+              <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"purchase"</span>: <span class="hljs-number">5</span>,
+              <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"2026-07-26T10:00:00Z"</span>,
+              <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-26T16:00:00Z"</span>,
+              <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>,
+              <span class="hljs-attr">"remaining_seconds"</span>: <span class="hljs-number">18000</span>
+            }
           }
         }
       ]
@@ -2870,6 +2883,7 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
 <li><strong>Specs grid (3 cards):</strong>
 <ul>
 <li>Video count (<code>video_count</code>)</li>
+<li>Session limit (<code>max_watch_count</code>) — shown as &quot;X viewing sessions included&quot;</li>
 <li>Has quiz indicator (from <code>available-assessments</code> endpoint)</li>
 <li>Has homework indicator</li>
 </ul>
@@ -2907,6 +2921,18 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Check session</td>
+<td>GET</td>
+<td><code>/courses/purchases/&lt;pk&gt;/active-session/</code></td>
+<td>Check if 6h viewing window is active</td>
+</tr>
+<tr>
+<td>Start session</td>
+<td>POST</td>
+<td><code>/courses/purchases/&lt;pk&gt;/start-watching/</code></td>
+<td>Start a 6h viewing session (consumes 1 from max)</td>
+</tr>
 <tr>
 <td>Lecture detail</td>
 <td>GET</td>
@@ -2980,7 +3006,7 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
 <td><code>403</code></td>
 </tr>
 <tr>
-<td>Watch limit reached</td>
+<td>No active viewing session</td>
 <td><code>403</code></td>
 </tr>
 <tr>
@@ -2989,10 +3015,53 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
 </tr>
 </tbody>
 </table>
+<p><strong>Session-based viewing (new flow):</strong>
+Instead of per-video watch counting, the system uses 6-hour viewing sessions. The frontend must check session status before showing the player:</p>
+<ol>
+<li>On entering the lecture player page, call <code>GET /courses/purchases/&lt;pk&gt;/active-session/</code> to check session status</li>
+<li>Based on response, show one of 3 UI states:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Condition</th>
+<th>UI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>No active session + watches remaining</strong></td>
+<td><code>has_active_session: false</code>, <code>sessions_remaining &gt; 0</code></td>
+<td>Show <strong>&quot;Start watching&quot;</strong> button with remaining count (e.g., &quot;3 sessions remaining&quot;). Click → <code>POST /courses/purchases/&lt;pk&gt;/start-watching/</code> → creates 6h session → redirects to player</td>
+</tr>
+<tr>
+<td><strong>Active session</strong></td>
+<td><code>has_active_session: true</code>, <code>session.is_active: true</code></td>
+<td>Show <strong>&quot;Resume watching&quot;</strong> with countdown timer (remaining time from <code>session.remaining_seconds</code>). Player is accessible.</td>
+</tr>
+<tr>
+<td><strong>No watches remaining</strong></td>
+<td><code>sessions_remaining: 0</code></td>
+<td>Show <strong>&quot;No watches remaining. Contact your teacher.&quot;</strong> message with a disabled button.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>When the 6-hour session expires, the play endpoint returns 403. Call <code>GET /active-session/</code> again to refresh state.</li>
+<li>On page refresh, <code>GET /active-session/</code> restores the session state — no need to re-start.</li>
+</ul>
 <p><strong>Page layout:</strong></p>
 <ul>
 <li><strong>Dark topbar</strong> with breadcrumb nav back to Course Lectures</li>
-<li><strong>Video player:</strong> 16:9 aspect ratio, max 854px wide (YouTube-sized) â€” not full width</li>
+<li><strong>Session status bar</strong> (between breadcrumb and player):
+<ul>
+<li>Active session: green bar showing &quot;Session active — X hours Y minutes remaining&quot;</li>
+<li>No active session + remaining: blue bar with &quot;Start watching&quot; button + &quot;X sessions remaining&quot;</li>
+<li>No remaining sessions: red bar with &quot;All sessions used. Contact teacher.&quot; message</li>
+</ul>
+</li>
+<li><strong>Video player:</strong> 16:9 aspect ratio, max 854px wide (YouTube-sized) — not full width</li>
 <li><strong>Video info:</strong> Lecture name, topic name, teacher, &quot;Video X of Y&quot; indicator</li>
 <li><strong>Tabs below player:</strong> Overview | Materials
 <ul>
@@ -3003,23 +3072,147 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
 <li><strong>Quizzes section (below tabs):</strong> Cards for each quiz:
 <ul>
 <li>Title, question count, status badge (Passed/Failed/Pending), score, action button (&quot;View Results&quot; / &quot;Start Quiz&quot;)</li>
-<li>Click &quot;Start Quiz&quot; â†’ navigate to <strong>Quiz Taking</strong> (Page 10)</li>
+<li>Click &quot;Start Quiz&quot; → navigate to <strong>Quiz Taking</strong> (Page 10)</li>
 </ul>
 </li>
 <li><strong>Homeworks section (below tabs):</strong> Cards for each homework:
 <ul>
 <li>Title, question count, status badge (Done/Pending), score, action button (&quot;View Submission&quot; / &quot;Start Homework&quot;)</li>
-<li>Click &quot;Start Homework&quot; â†’ navigate to <strong>Homework Bubble Sheet</strong> (Page 9)</li>
+<li>Click &quot;Start Homework&quot; → navigate to <strong>Homework Bubble Sheet</strong> (Page 9)</li>
 </ul>
 </li>
 <li><strong>Right sidebar:</strong> Playlist of other videos in this lecture (prev/next navigation)</li>
 </ul>
-<p><strong>Progress tracking:</strong></p>
-<ul>
-<li>On video play: <code>POST /courses/progress/update/</code> every 30 seconds with <code>{&quot;video&quot;: id, &quot;progress_seconds&quot;: X, &quot;duration_seconds&quot;: Y}</code></li>
-<li>Progress only increases, <code>is_completed</code> when &gt;= 90%</li>
-</ul>
-<p><strong>Populates from:</strong> <code>play</code> endpoint; <code>materials</code> endpoint; <code>quizzes/my</code> and <code>homeworks/my</code> endpoints</p>
+<p><strong>Progress tracking (important — read carefully):</strong></p>
+<p>The system tracks <strong>two independent values</strong>. Both must reach &gt;= 90% for <code>is_completed</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it tracks</th>
+<th>Prevents</th>
+<th>Sent when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>progress_seconds</code></td>
+<td>Furthest playback position reached</td>
+<td>Scrubbing ahead to skip content</td>
+<td>Every update (including regular intervals)</td>
+</tr>
+<tr>
+<td><code>cumulative_watch_seconds</code></td>
+<td>Wall-clock time spent genuinely playing</td>
+<td>Watching only 30% on repeat</td>
+<td><strong>Milestones only</strong> (25%, 50%, 75%, 90%)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Frontend logic (client-side):</strong></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// Track cumulative watch time in localStorage (survives page refreshes)</span>
+<span class="hljs-keyword">const</span> STORAGE_KEY = <span class="hljs-string">`watch_time_<span class="hljs-subst">${videoId}</span>`</span>;
+<span class="hljs-keyword">let</span> cumulativeSeconds = <span class="hljs-built_in">Number</span>(localStorage.getItem(STORAGE_KEY)) || <span class="hljs-number">0</span>;
+<span class="hljs-keyword">let</span> lastTick = <span class="hljs-built_in">Date</span>.now();
+
+videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
+  <span class="hljs-keyword">const</span> now = <span class="hljs-built_in">Date</span>.now();
+  <span class="hljs-keyword">const</span> elapsed = (now - lastTick) / <span class="hljs-number">1000</span>;  <span class="hljs-comment">// Real seconds passed</span>
+  
+  <span class="hljs-keyword">if</span> (!videoPlayer.paused) {
+    cumulativeSeconds += elapsed;
+    localStorage.setItem(STORAGE_KEY, <span class="hljs-built_in">Math</span>.round(cumulativeSeconds));
+  }
+  
+  lastTick = now;
+});
+</div></code></pre>
+<p><strong>Milestone detection — send <code>cumulative_watch_seconds</code> only 4-6 times total per video:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> DURATION = <span class="hljs-number">600</span>; <span class="hljs-comment">// video length in seconds</span>
+<span class="hljs-keyword">const</span> MILESTONES = [<span class="hljs-number">0.25</span>, <span class="hljs-number">0.50</span>, <span class="hljs-number">0.75</span>, <span class="hljs-number">0.90</span>];
+<span class="hljs-keyword">let</span> lastReportedMilestone = <span class="hljs-number">-1</span>;
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">checkMilestone</span>(<span class="hljs-params"></span>) </span>{
+  <span class="hljs-keyword">const</span> milestone = <span class="hljs-built_in">Math</span>.floor(cumulativeSeconds / DURATION / <span class="hljs-number">0.25</span>);
+  <span class="hljs-keyword">if</span> (milestone &gt; lastReportedMilestone &amp;&amp; milestone &lt; MILESTONES.length) {
+    lastReportedMilestone = milestone;
+    
+    fetch(<span class="hljs-string">'/courses/progress/update/'</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">'POST'</span>,
+      <span class="hljs-attr">body</span>: <span class="hljs-built_in">JSON</span>.stringify({
+        <span class="hljs-attr">video</span>: videoId,
+        <span class="hljs-attr">progress_seconds</span>: <span class="hljs-built_in">Math</span>.round(videoPlayer.currentTime),  <span class="hljs-comment">// current position</span>
+        <span class="hljs-attr">cumulative_watch_seconds</span>: <span class="hljs-built_in">Math</span>.round(cumulativeSeconds), <span class="hljs-comment">// cumulative time (milestone)</span>
+        <span class="hljs-attr">duration_seconds</span>: DURATION
+      })
+    });
+  }
+}
+</div></code></pre>
+<p><strong>On tab close (<code>beforeunload</code>):</strong> Send one final update with the latest <code>cumulative_watch_seconds</code>.</p>
+<p><strong>Example: 10-min video (600s), student watches normally:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Time (real)</th>
+<th>Event</th>
+<th><code>progress_seconds</code> sent</th>
+<th><code>cumulative_watch_seconds</code> sent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00</td>
+<td>Page load</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>0:30</td>
+<td>Regular update</td>
+<td>30</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2:30</td>
+<td>Milestone hit (25%)</td>
+<td>150</td>
+<td>150 ✅</td>
+</tr>
+<tr>
+<td>5:00</td>
+<td>Regular update</td>
+<td>300</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5:00</td>
+<td>Milestone hit (50%)</td>
+<td>300</td>
+<td>300 ✅</td>
+</tr>
+<tr>
+<td>7:30</td>
+<td>Regular update</td>
+<td>450</td>
+<td>—</td>
+</tr>
+<tr>
+<td>7:30</td>
+<td>Milestone hit (75%)</td>
+<td>450</td>
+<td>450 ✅</td>
+</tr>
+<tr>
+<td>9:00</td>
+<td>Milestone hit (90%)</td>
+<td>540</td>
+<td>540 ✅ (is_completed = True)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total requests per video:</strong> ~6 (4 milestones + 2-3 regular position updates + 1 on close)</p>
+<p><strong>Populates from:</strong> <code>active-session</code> endpoint (on load), <code>start-watching</code> endpoint (to start session), <code>play</code> endpoint (after session active), <code>materials</code> endpoint, <code>quizzes/my</code> and <code>homeworks/my</code> endpoints</p>
 <hr>
 <h3 id="page-9-homework-bubble-sheet-standalone-page">Page 9: Homework Bubble Sheet (Standalone Page)</h3>
 <p><strong>Purpose:</strong> Answer bubble-sheet homework â€” no question text, just A/B/C/D choices in a compact grid. Opened from Lecture Player's homework card.</p>
@@ -3328,7 +3521,8 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
     <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-31T10:00:00Z"</span>,
     <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"40.00"</span>,
     <span class="hljs-attr">"extra_days"</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>,
-    <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-number">4</span>
+    <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-number">4</span>,
+    <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>
   }
 ]
 </div></code></pre>

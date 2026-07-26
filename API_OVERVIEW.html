@@ -395,6 +395,14 @@ code {
 <li>Students can log in even if inactive.</li>
 <li>Assistants are blocked if their assigned teacher is inactive.</li>
 </ul>
+<p><strong>Single-Session Enforcement (Students Only):</strong></p>
+<ul>
+<li>Students can only have <strong>one active session at a time</strong>.</li>
+<li>Each new login increments the user's <code>token_version</code> — all previously issued tokens (access + refresh) are <strong>immediately invalidated</strong>.</li>
+<li>The next API request from the old device receives <code>401</code> with <code>{&quot;error&quot;: &quot;Session invalidated by a new login on another device.&quot;}</code></li>
+<li>Already-loaded video players continue playing via cached Bunny URLs, but cannot generate new URLs, refresh tokens, or access any API endpoint.</li>
+<li>This does NOT apply to teachers or assistants (they can have multiple concurrent sessions).</li>
+</ul>
 <p><strong>CSRF / Cross-Origin Notes:</strong></p>
 <ul>
 <li>The backend validates the <code>Origin</code> (or <code>Referer</code>) header against <code>CSRF_TRUSTED_ORIGINS</code> for cookie-based auth.</li>
@@ -410,7 +418,8 @@ code {
   <span class="hljs-attr">"iat"</span>: <span class="hljs-string">"Integer — Issued at timestamp (Unix)"</span>,
   <span class="hljs-attr">"jti"</span>: <span class="hljs-string">"String — Unique token ID (used for blacklisting)"</span>,
   <span class="hljs-attr">"user_id"</span>: <span class="hljs-string">"Integer — The user's primary key"</span>,
-  <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String — User's role (siteowner|teacher|assistant|student)"</span>
+  <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String — User's role (siteowner|teacher|assistant|student)"</span>,
+  <span class="hljs-attr">"token_version"</span>: <span class="hljs-string">"Integer — Incremented on each student login (used for single-session enforcement)"</span>
 }
 </div></code></pre>
 <h4 id="refresh-token-7-days">Refresh Token (7 days)</h4>
@@ -420,7 +429,8 @@ code {
   <span class="hljs-attr">"iat"</span>: <span class="hljs-string">"Integer — Issued at timestamp (Unix)"</span>,
   <span class="hljs-attr">"jti"</span>: <span class="hljs-string">"String — Unique token ID (used for blacklisting)"</span>,
   <span class="hljs-attr">"user_id"</span>: <span class="hljs-string">"Integer — The user's primary key"</span>,
-  <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String — User's role (siteowner|teacher|assistant|student)"</span>
+  <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String — User's role (siteowner|teacher|assistant|student)"</span>,
+  <span class="hljs-attr">"token_version"</span>: <span class="hljs-string">"Integer — Incremented on each student login (used for single-session enforcement)"</span>
 }
 </div></code></pre>
 <h4 id="decoding-a-token-frontend">Decoding a Token (Frontend)</h4>
@@ -501,6 +511,11 @@ code {
 <td><code>401 Unauthorized</code></td>
 <td>Token expired</td>
 <td><code>{&quot;error&quot;: &quot;Invalid or expired refresh token&quot;}</code></td>
+</tr>
+<tr>
+<td><code>401 Unauthorized</code></td>
+<td>Session invalidated (student only)</td>
+<td><code>{&quot;error&quot;: &quot;Session invalidated by a new login on another device.&quot;}</code></td>
 </tr>
 <tr>
 <td><code>403 Forbidden</code></td>
@@ -707,6 +722,8 @@ code {
 | <code>GET /courses/purchases/</code> | Yes | Yes | Yes | Yes | No |
 | <code>POST /courses/purchases/buy/</code> | No | No | No | Yes | No |
 | <code>PATCH /courses/purchases/&lt;id&gt;/reopen/</code> | No | Yes** | Yes** | No | No |
+| <code>POST /courses/purchases/&lt;id&gt;/start-watching/</code> | No | No | No | Yes* | No |
+| <code>GET /courses/purchases/&lt;id&gt;/active-session/</code> | No | No | No | Yes* | No |
 | <code>GET /courses/progress/</code> | No | No | No | Yes* | No |
 | <code>POST /courses/progress/update/</code> | No | No | No | Yes* | No |
 | <code>GET /courses/progress/&lt;video_id&gt;/</code> | No | No | No | Yes* | No |
@@ -760,7 +777,8 @@ code {
 | <code>GET /learning/exams/&lt;id&gt;/resume/</code> | No | No | No | Yes | No |
 | <code>GET /learning/exams/my/</code> | No | No | No | Yes | No |</p>
 <blockquote>
-<p>* Must be enrolled and approved in the relevant course\n&gt; ** Public users see only active courses<br>
+<p>* Must be enrolled and approved in the relevant course<br>
+** Public users see only active courses<br>
 ** Must own the course (or be the course teacher's assistant)</p>
 </blockquote>
 <hr>
