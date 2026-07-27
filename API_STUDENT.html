@@ -460,6 +460,13 @@ code {
 <li><a href="#get-materialsmy">GET /materials/</a></li>
 </ul>
 </li>
+<li><a href="#14-student-dashboard">Student Dashboard</a>
+<ul>
+<li><a href="#get-coursesmy-lectures"><code>GET /courses/my-lectures/</code></a></li>
+<li><a href="#get-learninghomeworksall"><code>GET /learning/homeworks/all/</code></a></li>
+<li><a href="#get-learningquizzesall"><code>GET /learning/quizzes/all/</code></a></li>
+</ul>
+</li>
 </ol>
 <h4 id="get-learningexamsidresume">GET /learning/exams/<id>/resume/</h4>
 <p><strong>Description:</strong> Resume an active (not yet submitted) exam attempt. Returns remaining time, questions, and saved draft answers.</p>
@@ -2312,8 +2319,9 @@ code {
       <span class="hljs-attr">"selected_standalone_choice_texts"</span>: <span class="hljs-string">"array[string]"</span>,
       <span class="hljs-attr">"correct_standalone_choice_texts"</span>: <span class="hljs-string">"array[string] — Only shown if answers_visible=true"</span>,
       <span class="hljs-attr">"written_answer"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"is_correct"</span>: <span class="hljs-string">"boolean | null"</span>,
-      <span class="hljs-attr">"points_earned"</span>: <span class="hljs-string">"string (decimal)"</span>,
+      <span class="hljs-attr">"is_correct"</span>: <span class="hljs-string">"boolean | string | null — For MCQ: true/false. For written: 'corrected' or 'not_corrected'."</span>,
+      <span class="hljs-attr">"points_earned"</span>: <span class="hljs-string">"integer | float — e.g. 1 instead of '1.00'. Float if non-integer."</span>,
+      <span class="hljs-attr">"feedback"</span>: <span class="hljs-string">"string | null — Teacher's feedback for written questions (null if not graded or not a written question)."</span>,
       <span class="hljs-attr">"display_order"</span>: <span class="hljs-string">"integer"</span>
     }
   ]
@@ -2519,6 +2527,168 @@ code {
   }
 ]
 </div></code></pre>
+<hr>
+<h2 id="14-student-dashboard">14. Student Dashboard</h2>
+<p>These endpoints power the student dashboard pages — a unified view of all purchased lectures, homeworks, and quizzes across all enrolled courses.</p>
+<hr>
+<h3 id="get-coursesmy-lectures"><code>GET /courses/my-lectures/</code></h3>
+<p><strong>Description:</strong> Returns ALL purchased lectures across all enrolled courses for the student. Includes expiry status, active session indicator, content counts (videos, materials, homeworks, quizzes), and session tracking.</p>
+<p><strong>Authentication:</strong> Student (requires <code>student_profile</code>)</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>[
+  {
+    <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"price"</span>: <span class="hljs-string">"string (decimal)"</span>,
+    <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
+    <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
+    <span class="hljs-attr">"effective_expiry"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
+    <span class="hljs-attr">"is_expired"</span>: <span class="hljs-string">"boolean"</span>,
+    <span class="hljs-attr">"extra_days"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-string">"boolean"</span>,
+    <span class="hljs-attr">"video_count"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"materials_count"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"homeworks_count"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"quizzes_count"</span>: <span class="hljs-string">"integer"</span>
+  }
+]
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>No student profile</td>
+<td><code>{&quot;error&quot;: &quot;Student profile not found&quot;}</code></td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Not authenticated</td>
+<td><code>{&quot;detail&quot;: &quot;Authentication credentials were not provided.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 id="get-learninghomeworksall"><code>GET /learning/homeworks/all/</code></h3>
+<p><strong>Description:</strong> Returns ALL homeworks for all purchased lectures across all courses. Shows whether submitted or not, and score if graded.</p>
+<p><strong>Authentication:</strong> Student</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>[
+  {
+    <span class="hljs-attr">"homework_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"is_published"</span>: <span class="hljs-string">"boolean"</span>,
+    <span class="hljs-attr">"show_grades"</span>: <span class="hljs-string">"boolean"</span>,
+    <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"is_submitted"</span>: <span class="hljs-string">"boolean"</span>,
+    <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
+    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+    <span class="hljs-attr">"status"</span>: <span class="hljs-string">"string (submitted|graded) | null"</span>,
+    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>
+  }
+]
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>No student profile</td>
+<td><code>{&quot;error&quot;: &quot;Student profile not found&quot;}</code></td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Not authenticated</td>
+<td><code>{&quot;detail&quot;: &quot;Authentication credentials were not provided.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 id="get-learningquizzesall"><code>GET /learning/quizzes/all/</code></h3>
+<p><strong>Description:</strong> Returns ALL quizzes for all purchased lectures across all courses. Shows status (not_started/in_progress/submitted), score if visible, and settings.</p>
+<p><strong>Authentication:</strong> Student</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>[
+  {
+    <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"string (decimal)"</span>,
+    <span class="hljs-attr">"settings"</span>: {
+      <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"score_visibility"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"string"</span>
+    },
+    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
+    <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
+    <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
+    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean | null"</span>,
+    <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-string">"boolean | null"</span>,
+    <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
+    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>
+  }
+]
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>No student profile</td>
+<td><code>{&quot;error&quot;: &quot;Student profile not found&quot;}</code></td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Not authenticated</td>
+<td><code>{&quot;detail&quot;: &quot;Authentication credentials were not provided.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
 <hr>
 <p><em>Documentation generated by OpenCode AI Agent</em>
 <em>Project: EduTrack Online Backend</em>

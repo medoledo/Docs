@@ -371,6 +371,15 @@ code {
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
 <hr>
+<h2 id="student-dashboard-endpoints-my-lectures-homeworks-quizzes">Student Dashboard Endpoints (My Lectures, Homeworks, Quizzes)</h2>
+<h3 id="get-coursesmy-lectures"><code>GET /courses/my-lectures/</code></h3>
+<p><strong>New endpoint that returns ALL purchased lectures across all enrolled courses in a single response.</strong> No more per-course iteration. Includes expiry status, active session indicator, content counts (videos, materials, homeworks, quizzes), and session tracking.</p>
+<h3 id="get-learninghomeworksall"><code>GET /learning/homeworks/all/</code></h3>
+<p><strong>New endpoint that returns ALL homeworks for all purchased lectures across all courses in a single response.</strong> Shows submission status and score if graded. Includes course/lecture/topic context for each homework — no more merging data from multiple endpoints.</p>
+<h3 id="get-learningquizzesall"><code>GET /learning/quizzes/all/</code></h3>
+<p><strong>New endpoint that returns ALL quizzes for all purchased lectures across all courses in a single response.</strong> Shows quiz status (not_started/in_progress/submitted), score if visible, and settings. Includes full course/lecture/topic context.</p>
+<p><strong>All three endpoints are Student-only (require <code>student_profile</code>).</strong></p>
+<hr>
 <h2 id="written-answers-review-endpoint">Written Answers Review Endpoint</h2>
 <h3 id="get-learningquizzespkwritten-answers--get-learningexamspkwritten-answers"><code>GET /learning/quizzes/&lt;pk&gt;/written-answers/</code> + <code>GET /learning/exams/&lt;pk&gt;/written-answers/</code></h3>
 <p><strong>New endpoints for teachers to review and grade written questions in bulk.</strong></p>

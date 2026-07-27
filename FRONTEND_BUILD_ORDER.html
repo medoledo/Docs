@@ -2929,7 +2929,7 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
 <p><strong>Populates from:</strong> <code>courses/lectures/&lt;id&gt;/</code> for lecture detail; <code>buy</code> endpoint; <code>balance</code> endpoint</p>
 <hr>
 <h3 id="page-8-lecture-player">Page 8: Lecture Player</h3>
-<p><strong>Purpose:</strong> Watch purchased lecture videos, access materials, view quizzes and homeworks.</p>
+<p><strong>Purpose:</strong> Watch purchased lecture videos, access materials, view quizzes and homeworks. Entry points: Course Lectures page (Page 6) and My Lectures page (Page 12).</p>
 <p><strong>APIs to use (from API_STUDENT.md):</strong></p>
 <table>
 <thead>
@@ -3462,8 +3462,8 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 <p><strong>Populates from:</strong> <code>quizzes/&lt;id&gt;</code> for info; <code>start</code> for beginning; <code>resume</code> for recovery; <code>save-draft</code> for auto-save; <code>submit</code> for grading; <code>quiz-submissions/&lt;id&gt;</code> for results</p>
 <hr>
 <h3 id="page-11-student-dashboard-build-last">Page 11: Student Dashboard (Build Last)</h3>
-<p><strong>Purpose:</strong> Landing page after student login. Shows enrolled courses and quick links to all features.</p>
-<p><strong>APIs to use (from API_STUDENT.md):</strong></p>
+<p><strong>Purpose:</strong> Landing page after student login. Shows enrolled courses and quick links to all features.
+<strong>APIs to use (from API_STUDENT.md):</strong></p>
 <table>
 <thead>
 <tr>
@@ -3486,33 +3486,44 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 <td><code>/payments/balance/</code></td>
 <td>Student only</td>
 </tr>
+<tr>
+<td>My lectures</td>
+<td>GET</td>
+<td><code>/courses/my-lectures/</code></td>
+<td>Student only</td>
+</tr>
+<tr>
+<td>My homeworks</td>
+<td>GET</td>
+<td><code>/learning/homeworks/all/</code></td>
+<td>Student only</td>
+</tr>
+<tr>
+<td>My quizzes</td>
+<td>GET</td>
+<td><code>/learning/quizzes/all/</code></td>
+<td>Student only</td>
+</tr>
 </tbody>
 </table>
-<p><strong><code>GET /courses/enrollments/?status=approved</code> Response:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
-    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany"</span>,
-    <span class="hljs-attr">"subject_name"</span>: <span class="hljs-string">"Chemistry"</span>,
-    <span class="hljs-attr">"cover_picture"</span>: <span class="hljs-string">"https://.../covers/chem.jpg"</span>,
-    <span class="hljs-attr">"topic_count"</span>: <span class="hljs-number">5</span>,
-    <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-number">20</span>,
-    <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"150.00"</span>,
-    <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"2026-07-01T10:00:00Z"</span>
-  }
-]
-</div></code></pre>
 <p><strong>Page layout:</strong></p>
 <ul>
 <li><strong>Page title:</strong> &quot;Dashboard&quot;</li>
-<li><strong>My Enrollments card:</strong> List of enrolled courses (cover thumbnail, course name, teacher name)</li>
-<li><strong>Quick Access card:</strong> Links to My Enrollments, Recharge Codes, Profile Settings with icons</li>
+<li><strong>Quick Access cards:</strong>
+<ul>
+<li><strong>My Lectures card:</strong> Total purchased lectures count, active/expired breakdown, &quot;View All&quot; button → My Lectures page</li>
+<li><strong>My Homeworks card:</strong> Pending/graded counts, &quot;View All&quot; button → My Homeworks page</li>
+<li><strong>My Quizzes card:</strong> Not started / in progress / submitted counts, &quot;View All&quot; button → My Quizzes page</li>
 </ul>
-<p><strong>Populates from:</strong> <code>enrollments/?status=approved</code> endpoint; <code>balance</code> endpoint</p>
+</li>
+<li><strong>My Enrollments card:</strong> List of enrolled courses (cover thumbnail, course name, teacher name, balance)</li>
+<li><strong>Quick links:</strong> Recharge Codes, Profile Settings, Transaction History</li>
+</ul>
+<p><strong>Populates from:</strong> <code>enrollments/?status=approved</code>, <code>balance</code>, and the 3 dashboard endpoints (<code>my-lectures</code>, <code>homeworks/all</code>, <code>quizzes/all</code>)</p>
 <hr>
 <h3 id="page-12-my-lectures-aggregate">Page 12: My Lectures (Aggregate)</h3>
-<p><strong>Purpose:</strong> View all purchased lectures across all enrolled courses. Filter and navigate to watch.</p>
-<p><strong>APIs to use (from API_STUDENT.md §6):</strong></p>
+<p><strong>Purpose:</strong> View all purchased lectures across all enrolled courses. Filter and navigate to watch.
+<strong>APIs to use (from API_STUDENT.md §14):</strong></p>
 <table>
 <thead>
 <tr>
@@ -3524,25 +3535,34 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 </thead>
 <tbody>
 <tr>
-<td>My purchases</td>
+<td>My lectures</td>
 <td>GET</td>
-<td><code>/courses/purchases/</code></td>
-<td>All purchased lectures across courses</td>
+<td><code>/courses/my-lectures/</code></td>
+<td>All purchased lectures across courses with content counts</td>
 </tr>
 </tbody>
 </table>
-<p><strong><code>GET /courses/purchases/</code> Response:</strong></p>
+<p><strong><code>GET /courses/my-lectures/</code> Response:</strong></p>
 <pre class="hljs"><code><div>[
   {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"lecture"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
-    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"Chemical Reactions"</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+    <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
+    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"Chemical Reactions"</span>,
+    <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
     <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany"</span>,
+    <span class="hljs-attr">"price"</span>: <span class="hljs-string">"40.00"</span>,
     <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"2026-07-01T10:00:00Z"</span>,
     <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-31T10:00:00Z"</span>,
-    <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"40.00"</span>,
-    <span class="hljs-attr">"extra_days"</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>,
+    <span class="hljs-attr">"effective_expiry"</span>: <span class="hljs-string">"2026-07-31T10:00:00Z"</span>,
+    <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>,
+    <span class="hljs-attr">"extra_days"</span>: <span class="hljs-number">0</span>,
     <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-number">4</span>,
-    <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>
+    <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>,
+    <span class="hljs-attr">"has_active_session"</span>: <span class="hljs-literal">false</span>,
+    <span class="hljs-attr">"video_count"</span>: <span class="hljs-number">3</span>,
+    <span class="hljs-attr">"materials_count"</span>: <span class="hljs-number">2</span>,
+    <span class="hljs-attr">"homeworks_count"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"quizzes_count"</span>: <span class="hljs-number">1</span>
   }
 ]
 </div></code></pre>
@@ -3550,21 +3570,23 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 <ul>
 <li><strong>Page title + subtitle</strong> showing total purchased count</li>
 <li><strong>Filters:</strong> Course dropdown, Status dropdown (Active/Expired)</li>
-<li><strong>Card grid:</strong> Each card shows:
+<li><strong>Card grid — grouped by course then sorted by topic:</strong> Each card shows:
 <ul>
-<li>Course cover thumbnail, lecture name, topic name, teacher name</li>
-<li>Purchase date, expiry date</li>
-<li>Active/Expired badge</li>
+<li>Course name + teacher name (group header)</li>
+<li>Lecture name, topic name</li>
+<li>Purchase date, expiry date, effective expiry</li>
+<li>Active/Expired badge. If active: show session status (&quot;Active session&quot; / &quot;X sessions remaining&quot;). If expired: red badge.</li>
+<li>Content summary: &quot;X videos · Y materials · Z homeworks · W quizzes&quot;</li>
 <li>&quot;Watch&quot; button (if active) → Lecture Player | &quot;Expired&quot; disabled state</li>
 </ul>
 </li>
 <li><strong>Empty state:</strong> &quot;No purchased lectures yet. Enroll in a course and buy lectures to get started.&quot;</li>
 </ul>
-<p><strong>Populates from:</strong> <code>purchases</code> endpoint</p>
+<p><strong>Populates from:</strong> <code>my-lectures</code> endpoint (single call — no more iteration across courses)</p>
 <hr>
 <h3 id="page-13-my-homeworks-aggregate">Page 13: My Homeworks (Aggregate)</h3>
 <p><strong>Purpose:</strong> View all available homeworks across all purchased lectures. Start homework or view submission results.</p>
-<p><strong>APIs to use (from API_STUDENT.md §10):</strong></p>
+<p><strong>APIs to use (from API_STUDENT.md §14):</strong></p>
 <table>
 <thead>
 <tr>
@@ -3576,34 +3598,34 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 </thead>
 <tbody>
 <tr>
-<td>List homeworks</td>
+<td>My homeworks</td>
 <td>GET</td>
-<td><code>/learning/homeworks/</code></td>
-<td>All published homeworks for purchased lectures</td>
-</tr>
-<tr>
-<td>My submissions</td>
-<td>GET</td>
-<td><code>/learning/homeworks/my/</code></td>
-<td>All homework submissions with scores</td>
+<td><code>/learning/homeworks/all/</code></td>
+<td>All homeworks for purchased lectures with submission status</td>
 </tr>
 </tbody>
 </table>
-<p><strong><code>GET /learning/homeworks/</code> Response (student):</strong></p>
+<p><strong><code>GET /learning/homeworks/all/</code> Response:</strong></p>
 <pre class="hljs"><code><div>[
   {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"lecture"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
-    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Week 1 HW"</span>, <span class="hljs-attr">"description"</span>: <span class="hljs-string">"..."</span>,
-    <span class="hljs-attr">"total_points"</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"..."</span>
-  }
-]
-</div></code></pre>
-<p><strong><code>GET /learning/homeworks/my/</code> Response:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"homework_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"homework_title"</span>: <span class="hljs-string">"Week 1 HW"</span>,
+    <span class="hljs-attr">"homework_id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Week 1 HW"</span>,
+    <span class="hljs-attr">"description"</span>: <span class="hljs-string">"Chapter 1 exercises"</span>,
+    <span class="hljs-attr">"is_published"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"show_grades"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"total_points"</span>: <span class="hljs-number">3</span>,
+    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-number">10</span>,
     <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"2.00"</span>, <span class="hljs-attr">"status"</span>: <span class="hljs-string">"graded"</span>, <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"..."</span>
+    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"Chemical Reactions"</span>,
+    <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany"</span>,
+    <span class="hljs-attr">"is_submitted"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"submission_id"</span>: <span class="hljs-number">5</span>,
+    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"2.00"</span>,
+    <span class="hljs-attr">"status"</span>: <span class="hljs-string">"graded"</span>,
+    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"2026-07-18T10:00:00Z"</span>
   }
 ]
 </div></code></pre>
@@ -3611,21 +3633,28 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 <ul>
 <li><strong>Page title + subtitle</strong> showing total available homeworks</li>
 <li><strong>Filters:</strong> Course dropdown, Status dropdown (Not Submitted / Submitted / Graded)</li>
-<li><strong>Card grid:</strong> Each card shows:
+<li><strong>Card grid — color-coded by status:</strong>
 <ul>
-<li>Homework title, lecture → course breadcrumb</li>
-<li>Question count, total points</li>
-<li>Status badge: &quot;Not Submitted&quot; (gray) / &quot;Submitted&quot; (amber) / &quot;Graded: X/Y&quot; (green)</li>
-<li>Action: &quot;Start Homework&quot; → Homework Bubble Sheet | &quot;View Submission&quot; → results page</li>
+<li><strong>Not submitted</strong> (gray border): &quot;Start Homework&quot; action button</li>
+<li><strong>Submitted</strong> (amber/orange border): &quot;Submitted&quot; badge, &quot;View Submission&quot; action button</li>
+<li><strong>Graded</strong> (green border): Score displayed, &quot;View Results&quot; action button</li>
 </ul>
 </li>
-<li>Status determined by merging list endpoint with submissions: if <code>homework_id</code> matches a submission, show that status; otherwise &quot;Not Submitted&quot;</li>
+<li>Each card shows:
+<ul>
+<li>Homework title, lecture → topic → course breadcrumb</li>
+<li>Total points</li>
+<li>Status badge with color</li>
+<li>Score (if graded)</li>
 </ul>
-<p><strong>Populates from:</strong> <code>homeworks</code> list + <code>homeworks/my</code> submissions</p>
+</li>
+<li><strong>Empty state:</strong> &quot;No homeworks available. Purchase lectures to access homeworks.&quot;</li>
+</ul>
+<p><strong>Populates from:</strong> <code>homeworks/all</code> endpoint (single call — no merging needed)</p>
 <hr>
 <h3 id="page-14-my-quizzes-aggregate">Page 14: My Quizzes (Aggregate)</h3>
 <p><strong>Purpose:</strong> View all available quizzes across all purchased lectures. Start, resume, or view quiz results.</p>
-<p><strong>APIs to use (from API_STUDENT.md §11):</strong></p>
+<p><strong>APIs to use (from API_STUDENT.md §14):</strong></p>
 <table>
 <thead>
 <tr>
@@ -3637,55 +3666,64 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 </thead>
 <tbody>
 <tr>
-<td>List quizzes</td>
+<td>My quizzes</td>
 <td>GET</td>
-<td><code>/learning/quizzes/</code></td>
-<td>All published quizzes for purchased lectures</td>
-</tr>
-<tr>
-<td>My submissions</td>
-<td>GET</td>
-<td><code>/learning/quizzes/my/</code></td>
-<td>All quiz submissions with scores and attempt info</td>
+<td><code>/learning/quizzes/all/</code></td>
+<td>All quizzes for purchased lectures with status</td>
 </tr>
 </tbody>
 </table>
-<p><strong><code>GET /learning/quizzes/</code> Response (student):</strong></p>
+<p><strong><code>GET /learning/quizzes/all/</code> Response:</strong></p>
 <pre class="hljs"><code><div>[
   {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"lecture"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
-    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Quiz 1"</span>, <span class="hljs-attr">"description"</span>: <span class="hljs-string">"..."</span>,
-    <span class="hljs-attr">"total_points"</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">"question_count"</span>: <span class="hljs-number">3</span>,
-    <span class="hljs-attr">"settings"</span>: {<span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"max_attempts"</span>: <span class="hljs-number">1</span>, ...},
-    <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"..."</span>
-  }
-]
-</div></code></pre>
-<p><strong><code>GET /learning/quizzes/my/</code> Response:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"Quiz 1"</span>,
+    <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Quiz 1"</span>,
+    <span class="hljs-attr">"description"</span>: <span class="hljs-string">"Chapter 1 quiz"</span>,
+    <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"10.00"</span>,
+    <span class="hljs-attr">"settings"</span>: {
+      <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-number">10</span>,
+      <span class="hljs-attr">"score_visibility"</span>: <span class="hljs-string">"immediate"</span>,
+      <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"immediate"</span>
+    },
+    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-number">10</span>,
     <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"2.00"</span>, <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"..."</span>,
-    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-literal">true</span>
+    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"Chemical Reactions"</span>,
+    <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">1</span>,
+    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany"</span>,
+    <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"submitted"</span>,
+    <span class="hljs-attr">"submission_id"</span>: <span class="hljs-number">15</span>,
+    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"5.00"</span>,
+    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"2026-07-18T10:00:00Z"</span>,
+    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"2026-07-18T10:30:00Z"</span>
   }
 ]
 </div></code></pre>
 <p><strong>Page layout:</strong></p>
 <ul>
 <li><strong>Page title + subtitle</strong> showing total available quizzes</li>
-<li><strong>Filters:</strong> Course dropdown, Status dropdown (Not Taken / Passed / Failed)</li>
-<li><strong>Card grid:</strong> Each card shows:
+<li><strong>Filters:</strong> Course dropdown, Status dropdown (Not Started / In Progress / Submitted)</li>
+<li><strong>Card grid — color-coded by quiz_status:</strong>
 <ul>
-<li>Quiz title, lecture → course breadcrumb</li>
-<li>Specs: question count, total points, timer, max attempts</li>
-<li>Status badge: &quot;Not Taken&quot; (gray) / &quot;Passed: X/Y&quot; (green) / &quot;Failed: X/Y&quot; (red)</li>
-<li>Action: &quot;Start Quiz&quot; → Quiz Taking page | &quot;View Results&quot; → results view | &quot;Retry&quot; → start new attempt (if attempts remain)</li>
+<li><strong>Not started</strong> (gray border): &quot;Start Quiz&quot; action button</li>
+<li><strong>In progress</strong> (amber/orange border): Timer indicator, &quot;Resume Quiz&quot; action button</li>
+<li><strong>Submitted</strong> (green or blue border): Score displayed, &quot;View Results&quot; action button</li>
 </ul>
 </li>
-<li>Status determined by merging list endpoint with submissions</li>
+<li>Each card shows:
+<ul>
+<li>Quiz title, lecture → topic → course breadcrumb</li>
+<li>Specs: timer, total points</li>
+<li>Status badge with color and icon</li>
+<li>Score (if visible)</li>
 </ul>
-<p><strong>Populates from:</strong> <code>quizzes</code> list + <code>quizzes/my</code> submissions</p>
+</li>
+<li><strong>Empty state:</strong> &quot;No quizzes available. Purchase lectures to access quizzes.&quot;</li>
+</ul>
+<p><strong>Populates from:</strong> <code>quizzes/all</code> endpoint (single call — 3 statuses included, no merging needed)</p>
 
 </body>
 </html>
