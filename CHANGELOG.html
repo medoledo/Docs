@@ -371,6 +371,70 @@ code {
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
 <hr>
+<h2 id="un-release-endpoints-scores--answers">Un-Release Endpoints (Scores + Answers)</h2>
+<h3 id="4-new-endpoints-to-reverse-scoreanswer-releases">4 new endpoints to reverse score/answer releases</h3>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/learning/quizzes/&lt;pk&gt;/unrelease-scores/</code></td>
+<td>POST</td>
+<td>Sets <code>is_score_released=False</code> on all submissions — hides scores</td>
+</tr>
+<tr>
+<td><code>/learning/quizzes/&lt;pk&gt;/unrelease-answers/</code></td>
+<td>POST</td>
+<td>Sets <code>are_answers_released=False</code> on all submissions — hides correct answers</td>
+</tr>
+<tr>
+<td><code>/learning/exams/&lt;pk&gt;/unrelease-scores/</code></td>
+<td>POST</td>
+<td>Same for exam submissions</td>
+</tr>
+<tr>
+<td><code>/learning/exams/&lt;pk&gt;/unrelease-answers/</code></td>
+<td>POST</td>
+<td>Same for exam submissions</td>
+</tr>
+</tbody>
+</table>
+<p>All require Teacher/Assistant with course ownership. Returns <code>204 No Content</code>.</p>
+<p><strong>Before:</strong> Scores/answers could only be released (one-way). No way to revoke.
+<strong>After:</strong> Teachers can release, then unrelease, then release again as needed.</p>
+<h3 id="behavior-by-visibility-mode">Behavior by visibility mode</h3>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Release has effect?</th>
+<th>Unrelease has effect?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>immediate</code></td>
+<td>❌ Ignored (always visible)</td>
+<td>❌ Ignored (always visible)</td>
+</tr>
+<tr>
+<td><code>manual</code></td>
+<td>✅ Students see scores/answers</td>
+<td>✅ Students lose access</td>
+</tr>
+<tr>
+<td><code>after_close</code> (exam only)</td>
+<td>✅ If close_date hasn't passed</td>
+<td>✅ If close_date hasn't passed</td>
+</tr>
+</tbody>
+</table>
+<hr>
 <h2 id="attemptnumber-removed">attempt_number Removed</h2>
 <p>The <code>attempt_number</code> field has been <strong>fully removed</strong> from the system. Since single-attempt is now the only supported mode, the field was redundant.</p>
 <h3 id="changes">Changes:</h3>
