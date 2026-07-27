@@ -371,18 +371,26 @@ code {
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
 <hr>
+<h2 id="attemptnumber-removed">attempt_number Removed</h2>
+<p>The <code>attempt_number</code> field has been <strong>fully removed</strong> from the system. Since single-attempt is now the only supported mode, the field was redundant.</p>
+<h3 id="changes">Changes:</h3>
+<ul>
+<li><code>attempt_number</code> removed from <code>BaseSubmission</code> model (affects <code>QuizSubmission</code> and <code>ExamSubmission</code>)</li>
+<li>Removed from all serializers, views, admin, and models</li>
+<li>Removed from <code>unique_together</code> constraints</li>
+<li><code>QuizStartView</code> and <code>ExamStartView</code> no longer set <code>attempt_number</code> when creating submissions</li>
+<li>Quiz/exam API responses no longer include <code>attempt_number</code></li>
+</ul>
+<hr>
 <h2 id="single-attempt--submission-deletion">Single-Attempt + Submission Deletion</h2>
 <h3 id="single-attempt-enforcement-quizzes--exams">Single-Attempt Enforcement (Quizzes + Exams)</h3>
-<p><strong>Before:</strong> <code>max_attempts</code> setting controlled how many times a student could start/submit a quiz or exam (default 1, configurable up to N). The start endpoints checked <code>attempt_number &lt; max_attempts</code>.</p>
+<p><strong>Before:</strong> <code>max_attempts</code> setting controlled how many times a student could start/submit a quiz or exam (default 1, configurable up to N). The start endpoints checked attempt count against <code>max_attempts</code>.</p>
 <p><strong>After:</strong> Students can only start a quiz/exam <strong>ONCE</strong>. No multiple attempts.</p>
 <ul>
 <li>
 <p><code>QuizStartView</code> and <code>ExamStartView</code> now check if <strong>ANY</strong> submission exists for the student+quiz/exam. If yes, block with:</p>
 <pre class="hljs"><code><div>{<span class="hljs-attr">"detail"</span>: <span class="hljs-string">"You have already started this quiz/exam. If you need to retake, ask your teacher to delete your previous submission."</span>}
 </div></code></pre>
-</li>
-<li>
-<p><code>attempt_number</code> is <strong>always 1</strong> in all responses.</p>
 </li>
 </ul>
 <table>

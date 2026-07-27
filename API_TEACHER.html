@@ -1267,7 +1267,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
         {<span class="hljs-attr">"homework_id"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Week 2 HW"</span>, <span class="hljs-attr">"submitted"</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">"score"</span>: <span class="hljs-literal">null</span>, <span class="hljs-attr">"submission_id"</span>: <span class="hljs-literal">null</span>}
       ],
       <span class="hljs-attr">"quizzes"</span>: [
-        {<span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Quiz 1"</span>, <span class="hljs-attr">"submitted"</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">"score"</span>: <span class="hljs-literal">null</span>, <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-literal">null</span>}
+        {<span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Quiz 1"</span>, <span class="hljs-attr">"submitted"</span>: <span class="hljs-literal">false</span>, <span class="hljs-attr">"score"</span>: <span class="hljs-literal">null</span>}
       ],
       <span class="hljs-attr">"watch"</span>: {
         <span class="hljs-attr">"watched_count"</span>: <span class="hljs-number">2</span>,
@@ -1361,7 +1361,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 <tr>
 <td><code>quizzes[]</code></td>
-<td>Per-student array matching <code>quizzes</code> meta: each has <code>quiz_id</code>, <code>title</code>, <code>submitted</code>, <code>score</code>, <code>attempt_number</code></td>
+<td>Per-student array matching <code>quizzes</code> meta: each has <code>quiz_id</code>, <code>title</code>, <code>submitted</code>, <code>score</code></td>
 </tr>
 <tr>
 <td><code>watch.watched_count</code></td>
@@ -1886,7 +1886,6 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
   <span class="hljs-attr">"questions"</span>: [
@@ -1911,7 +1910,6 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"timer_remaining"</span>: <span class="hljs-string">"number | null"</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
@@ -2034,7 +2032,6 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
     <span class="hljs-attr">"exam_id"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"string"</span>,
     <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
     <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
     <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
@@ -2984,7 +2981,6 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
       <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
       <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
-      <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer | null"</span>,
       <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Raw score value"</span>,
       <span class="hljs-attr">"score_display"</span>: <span class="hljs-string">"string | null — Formatted as '47 / 50'"</span>,
       <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"string (decimal) — Maximum possible score"</span>,
@@ -3122,7 +3118,6 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
     <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"string"</span>,
     <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Hidden if score_visibility=manual and not released"</span>,
     <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
     <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,

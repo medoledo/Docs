@@ -1281,7 +1281,7 @@ Page 1 of 2 â€” [Next â–º]
 </tr>
 <tr>
 <td>Attempt</td>
-<td><code>attempt_number / max_attempts</code> or &quot;0/max&quot; if not started</td>
+<td>N/A (single attempt enforced)</td>
 </tr>
 </tbody>
 </table>
@@ -3376,7 +3376,7 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 </table>
 <p><strong><code>POST /learning/quizzes/&lt;id&gt;/start/</code> Response:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"submission_id"</span>: <span class="hljs-number">15</span>, <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"submission_id"</span>: <span class="hljs-number">15</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-number">30</span>, <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"2026-07-18T10:00:00Z"</span>,
   <span class="hljs-attr">"questions"</span>: [
     {
@@ -3666,7 +3666,6 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
   {
     <span class="hljs-attr">"id"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"Quiz 1"</span>,
     <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
-    <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-number">1</span>,
     <span class="hljs-attr">"score"</span>: <span class="hljs-string">"2.00"</span>, <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"..."</span>,
     <span class="hljs-attr">"score_visible"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-literal">true</span>
   }

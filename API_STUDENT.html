@@ -467,7 +467,6 @@ code {
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"timer_remaining"</span>: <span class="hljs-string">"number | null"</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
@@ -2013,7 +2012,6 @@ code {
     <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"string"</span>,
     <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Null if score_visibility=manual and not released yet"</span>,
     <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null — Null if not yet submitted"</span>,
     <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean — Whether the score is currently visible to you"</span>,
@@ -2088,7 +2086,6 @@ code {
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer — Save this! Required for submit and draft endpoints"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer — Always 1 (single-attempt enforced)"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer — Time limit. 0 means no time limit."</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601) — When this attempt began"</span>,
   <span class="hljs-attr">"questions"</span>: [
@@ -2140,7 +2137,6 @@ code {
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer — Original time limit"</span>,
   <span class="hljs-attr">"timer_remaining"</span>: <span class="hljs-string">"number | null — Minutes remaining. Null if no timer. Can be 0 if expired."</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
@@ -2303,7 +2299,6 @@ code {
   <span class="hljs-attr">"student"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
   <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
@@ -2381,7 +2376,6 @@ code {
     <span class="hljs-attr">"exam_id"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"string"</span>,
     <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
     <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Hidden if score_visibility=manual and not released"</span>,
     <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
     <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
@@ -2455,7 +2449,6 @@ code {
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer — Always 1 (single-attempt enforced)"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
   <span class="hljs-attr">"questions"</span>: [
