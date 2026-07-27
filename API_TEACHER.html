@@ -1533,36 +1533,54 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 <tr>
 <td>9.11</td>
+<td><code>/learning/exams/&lt;pk&gt;/written-answers/</code></td>
+<td>GET</td>
+<td>Teacher, Assistant</td>
+</tr>
+<tr>
+<td>9.12</td>
 <td><code>/learning/exam-submissions/&lt;id&gt;/grade-written/</code></td>
 <td>POST</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>9.12</td>
+<td>9.13</td>
 <td><code>/learning/exams/&lt;id&gt;/release-scores/</code></td>
 <td>POST</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>9.13</td>
+<td>9.14</td>
+<td><code>/learning/exams/&lt;id&gt;/unrelease-scores/</code></td>
+<td>POST</td>
+<td>Teacher, Assistant</td>
+</tr>
+<tr>
+<td>9.15</td>
 <td><code>/learning/exams/&lt;id&gt;/release-answers/</code></td>
 <td>POST</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>9.14</td>
+<td>9.16</td>
+<td><code>/learning/exams/&lt;id&gt;/unrelease-answers/</code></td>
+<td>POST</td>
+<td>Teacher, Assistant</td>
+</tr>
+<tr>
+<td>9.17</td>
 <td><code>/learning/exam-choices/&lt;id&gt;/</code></td>
 <td>PATCH/PUT</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>9.15</td>
+<td>9.18</td>
 <td><code>/learning/exams/my/</code></td>
 <td>GET</td>
 <td>Student</td>
 </tr>
 <tr>
-<td>9.16</td>
+<td>9.19</td>
 <td><code>/learning/exam-submissions/&lt;pk&gt;/delete/</code></td>
 <td>DELETE</td>
 <td>Teacher, Assistant</td>
@@ -2002,7 +2020,65 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 }
 </div></code></pre>
 <hr>
-<h4 id="911-post-learningexamsidrelease-scores">9.11 POST /learning/exams/<id>/release-scores/</h4>
+<h4 id="911-get-learningexamspkwritten-answers">9.11 GET /learning/exams/<pk>/written-answers/</h4>
+<p><strong>Description:</strong> Returns all written question answers across all students who submitted, grouped by question. One-stop view for teachers to review all pending written answers before grading.</p>
+<p><strong>Authentication:</strong> Teacher, Assistant (ownership-scoped)</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"exam_id"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"total_questions"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"total_graded"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"total_pending"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"written_questions"</span>: [
+    {
+      <span class="hljs-attr">"question_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"max_score"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"answers"</span>: [
+        {
+          <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
+          <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
+          <span class="hljs-attr">"written_answer"</span>: <span class="hljs-string">"string"</span>,
+          <span class="hljs-attr">"current_score"</span>: <span class="hljs-string">"number"</span>,
+          <span class="hljs-attr">"max_score"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"is_graded"</span>: <span class="hljs-string">"boolean"</span>,
+          <span class="hljs-attr">"feedback"</span>: <span class="hljs-string">"string"</span>,
+          <span class="hljs-attr">"graded_by"</span>: <span class="hljs-string">"string | null"</span>,
+          <span class="hljs-attr">"graded_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>
+        }
+      ]
+    }
+  ]
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>403</code></td>
+<td>Not course owner</td>
+<td><code>{&quot;error&quot;: &quot;You can only view written answers for your own courses.&quot;}</code></td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Exam not found</td>
+<td><code>{&quot;detail&quot;: &quot;Not found.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h4 id="912-post-learningexamsidrelease-scores">9.12 POST /learning/exams/<id>/release-scores/</h4>
 <p><strong>Description:</strong> Release scores for all submissions (for <code>manual</code> score_visibility).</p>
 <p><strong>Authentication:</strong> Any authenticated user (teachers see own, siteowner sees all, students see active), Assistant</p>
 <p><strong>Request Body:</strong> None</p>
@@ -2416,42 +2492,60 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 <tr>
 <td>11.11</td>
+<td><code>/learning/quizzes/&lt;pk&gt;/written-answers/</code></td>
+<td>GET</td>
+<td>Teacher, Assistant</td>
+</tr>
+<tr>
+<td>11.12</td>
 <td><code>/learning/quiz-submissions/&lt;id&gt;/</code></td>
 <td>GET</td>
 <td>Student (own), Teacher, Assistant</td>
 </tr>
 <tr>
-<td>11.12</td>
+<td>11.13</td>
 <td><code>/learning/quiz-submissions/&lt;id&gt;/grade-written/</code></td>
 <td>POST</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>11.13</td>
+<td>11.14</td>
 <td><code>/learning/quizzes/&lt;id&gt;/release-scores/</code></td>
 <td>POST</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>11.14</td>
+<td>11.15</td>
+<td><code>/learning/quizzes/&lt;id&gt;/unrelease-scores/</code></td>
+<td>POST</td>
+<td>Teacher, Assistant</td>
+</tr>
+<tr>
+<td>11.16</td>
 <td><code>/learning/quizzes/&lt;id&gt;/release-answers/</code></td>
 <td>POST</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>11.15</td>
+<td>11.17</td>
+<td><code>/learning/quizzes/&lt;id&gt;/unrelease-answers/</code></td>
+<td>POST</td>
+<td>Teacher, Assistant</td>
+</tr>
+<tr>
+<td>11.18</td>
 <td><code>/learning/quiz-choices/&lt;id&gt;/</code></td>
 <td>PATCH/PUT</td>
 <td>Teacher, Assistant</td>
 </tr>
 <tr>
-<td>11.16</td>
+<td>11.19</td>
 <td><code>/learning/quizzes/my/</code></td>
 <td>GET</td>
 <td>Student</td>
 </tr>
 <tr>
-<td>11.17</td>
+<td>11.20</td>
 <td><code>/learning/quiz-submissions/&lt;pk&gt;/delete/</code></td>
 <td>DELETE</td>
 <td>Teacher, Assistant</td>
@@ -3031,7 +3125,65 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 }
 </div></code></pre>
 <hr>
-<h4 id="1113-post-learningquizzesidrelease-scores">11.13 POST /learning/quizzes/<id>/release-scores/</h4>
+<h4 id="1113-get-learningquizzespkwritten-answers">11.13 GET /learning/quizzes/<pk>/written-answers/</h4>
+<p><strong>Description:</strong> Returns all written question answers across all students who submitted, grouped by question. One-stop view for teachers to review all pending written answers before grading.</p>
+<p><strong>Authentication:</strong> Teacher, Assistant (ownership-scoped)</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"total_questions"</span>: <span class="hljs-string">"integer — How many written questions exist"</span>,
+  <span class="hljs-attr">"total_graded"</span>: <span class="hljs-string">"integer — How many answers have been graded"</span>,
+  <span class="hljs-attr">"total_pending"</span>: <span class="hljs-string">"integer — How many answers still need grading"</span>,
+  <span class="hljs-attr">"written_questions"</span>: [
+    {
+      <span class="hljs-attr">"question_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"max_score"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"answers"</span>: [
+        {
+          <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
+          <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
+          <span class="hljs-attr">"written_answer"</span>: <span class="hljs-string">"string"</span>,
+          <span class="hljs-attr">"current_score"</span>: <span class="hljs-string">"number — 0 if not graded, otherwise teacher-assigned score"</span>,
+          <span class="hljs-attr">"max_score"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"is_graded"</span>: <span class="hljs-string">"boolean"</span>,
+          <span class="hljs-attr">"feedback"</span>: <span class="hljs-string">"string — Teacher's feedback (empty if not graded)"</span>,
+          <span class="hljs-attr">"graded_by"</span>: <span class="hljs-string">"string | null — Username of the grader"</span>,
+          <span class="hljs-attr">"graded_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>
+        }
+      ]
+    }
+  ]
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>403</code></td>
+<td>Not course owner</td>
+<td><code>{&quot;error&quot;: &quot;You can only view written answers for your own courses.&quot;}</code></td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Quiz not found</td>
+<td><code>{&quot;detail&quot;: &quot;Not found.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h4 id="1114-post-learningquizzesidrelease-scores">11.14 POST /learning/quizzes/<id>/release-scores/</h4>
 <p><strong>Description:</strong> Release scores for all submissions of a quiz. Only affects quizzes with <code>score_visibility=manual</code>. After release, students can see their scores in the quiz results.</p>
 <p><strong>Authentication:</strong> Any authenticated user (teachers see own, siteowner sees all, students see active), Assistant</p>
 <p><strong>Request Body:</strong> None</p>

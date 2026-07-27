@@ -371,6 +371,33 @@ code {
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
 <hr>
+<h2 id="written-answers-review-endpoint">Written Answers Review Endpoint</h2>
+<h3 id="get-learningquizzespkwritten-answers--get-learningexamspkwritten-answers"><code>GET /learning/quizzes/&lt;pk&gt;/written-answers/</code> + <code>GET /learning/exams/&lt;pk&gt;/written-answers/</code></h3>
+<p><strong>New endpoints for teachers to review and grade written questions in bulk.</strong></p>
+<p>Returns ALL written answers across ALL students who submitted, grouped by question:</p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">94</span>,
+  <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"Important Quiz"</span>,
+  <span class="hljs-attr">"total_questions"</span>: <span class="hljs-number">2</span>,
+  <span class="hljs-attr">"total_graded"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"total_pending"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"written_questions"</span>: [
+    {
+      <span class="hljs-attr">"question_id"</span>: <span class="hljs-number">341</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"What is...?"</span>,
+      <span class="hljs-attr">"max_score"</span>: <span class="hljs-number">5</span>,
+      <span class="hljs-attr">"answers"</span>: [
+        {<span class="hljs-attr">"answer_id"</span>: <span class="hljs-number">501</span>, <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Shahd..."</span>, <span class="hljs-attr">"written_answer"</span>: <span class="hljs-string">"CO2"</span>,
+         <span class="hljs-attr">"current_score"</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">"max_score"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"is_graded"</span>: <span class="hljs-literal">true</span>,
+         <span class="hljs-attr">"feedback"</span>: <span class="hljs-string">"Correct formula..."</span>, <span class="hljs-attr">"graded_by"</span>: <span class="hljs-string">"Dr Hany"</span>}
+      ]
+    }
+  ]
+}
+</div></code></pre>
+<p>Teachers can see all pending written answers in one view, then grade each using the existing <code>POST /.../grade-written/</code> endpoint.</p>
+<p><strong>Files changed:</strong> <code>quizzes/views.py</code>, <code>exams/views.py</code>, <code>quizzes/urls.py</code>, <code>exams/urls.py</code></p>
+<hr>
 <h2 id="un-release-endpoints-scores--answers">Un-Release Endpoints (Scores + Answers)</h2>
 <h3 id="4-new-endpoints-to-reverse-scoreanswer-releases">4 new endpoints to reverse score/answer releases</h3>
 <table>
