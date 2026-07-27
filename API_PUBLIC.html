@@ -1519,9 +1519,11 @@ code {
 <p><strong>Authentication:</strong> None (public)</p>
 <p><strong>Success Response  200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String (siteowner|teacher|assistant|student)"</span>,
   <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
-  <span class="hljs-attr">"price_per_student"</span>: <span class="hljs-string">"String (Decimal)"</span>
+  <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>,
+  <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"String | null — Only for students. The 7-digit student identifier."</span>,
+  <span class="hljs-attr">"status"</span>: <span class="hljs-string">"String | null — Only for students. (pending|verified|declined|suspended_temporary|suspended_permanent)"</span>
 }
 </div></code></pre>
 <hr>
