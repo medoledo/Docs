@@ -367,9 +367,92 @@ code {
   </script>
 <h1 id="edutrack-api-changelog">EduTrack API Changelog</h1>
 <blockquote>
-<p><strong>Last Updated:</strong> July 26, 2026</p>
+<p><strong>Last Updated:</strong> July 27, 2026</p>
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
+<hr>
+<h2 id="single-attempt--submission-deletion">Single-Attempt + Submission Deletion</h2>
+<h3 id="single-attempt-enforcement-quizzes--exams">Single-Attempt Enforcement (Quizzes + Exams)</h3>
+<p><strong>Before:</strong> <code>max_attempts</code> setting controlled how many times a student could start/submit a quiz or exam (default 1, configurable up to N). The start endpoints checked <code>attempt_number &lt; max_attempts</code>.</p>
+<p><strong>After:</strong> Students can only start a quiz/exam <strong>ONCE</strong>. No multiple attempts.</p>
+<ul>
+<li>
+<p><code>QuizStartView</code> and <code>ExamStartView</code> now check if <strong>ANY</strong> submission exists for the student+quiz/exam. If yes, block with:</p>
+<pre class="hljs"><code><div>{<span class="hljs-attr">"detail"</span>: <span class="hljs-string">"You have already started this quiz/exam. If you need to retake, ask your teacher to delete your previous submission."</span>}
+</div></code></pre>
+</li>
+<li>
+<p><code>attempt_number</code> is <strong>always 1</strong> in all responses.</p>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Student starts quiz, submits, tries to start again</td>
+<td>Allowed if <code>max_attempts &gt; 1</code></td>
+<td><strong>Blocked</strong> — &quot;already started&quot; error</td>
+</tr>
+<tr>
+<td>Student starts quiz, never submits, tries to start again</td>
+<td>Blocked — already has an active attempt</td>
+<td><strong>Blocked</strong> — same (any submission exists)</td>
+</tr>
+<tr>
+<td><code>max_attempts</code> set to 3</td>
+<td>Student could attempt 3 times</td>
+<td><strong>Still only 1 attempt</strong> — <code>max_attempts</code> is deprecated</td>
+</tr>
+</tbody>
+</table>
+<h3 id="new-delete-endpoints-teacherassistant">New Delete Endpoints (Teacher/Assistant)</h3>
+<p>Allow teachers to delete student submissions, enabling retakes:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Endpoint</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/learning/quiz-submissions/&lt;pk&gt;/delete/</code></td>
+<td>Delete a quiz submission. Student can then start and submit again.</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/learning/exam-submissions/&lt;pk&gt;/delete/</code></td>
+<td>Delete an exam submission. Same behavior.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Authorization:</strong> Teacher or Assistant only, must own the course.</p>
+<p><strong>Success Response — 204 No Content</strong></p>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403</td>
+<td>Not the teacher/assistant of the course</td>
+</tr>
+</tbody>
+</table>
+<h3 id="maxattempts-field--deprecated"><code>max_attempts</code> Field — Deprecated</h3>
+<p>The <code>max_attempts</code> field still exists in the <code>QuizSettings</code> and exam settings models/serializers for backward compatibility, but its value is <strong>effectively always 1</strong>. The backend no longer reads this field to gate access. Setting it to any value has no effect — students always get exactly 1 attempt.</p>
 <hr>
 <h2 id="video-progress-tracking--dual-value-completion">Video Progress Tracking — Dual-Value Completion</h2>
 <h3 id="post-coursesprogressupdate--videowatchprogress-model"><code>POST /courses/progress/update/</code> &amp; <code>VideoWatchProgress</code> model</h3>

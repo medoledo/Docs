@@ -1447,6 +1447,10 @@ Q2: Student answered B | Correct: B | âœ… Correct
 <td><strong>Student quiz history</strong></td>
 <td><code>GET /learning/quizzes/my/</code></td>
 </tr>
+<tr>
+<td><strong>Delete submission</strong> (retake)</td>
+<td><code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Settings form (5 fields only):</strong></p>
@@ -1494,12 +1498,13 @@ Q2: Student answered B | Correct: B | âœ… Correct
 </tr>
 <tr>
 <td><code>max_attempts</code></td>
-<td>1+</td>
 <td>1</td>
-<td><code>1</code> = single attempt. <code>3</code> = up to 3 attempts.</td>
+<td>1</td>
+<td><strong>Deprecated</strong> — always treated as 1. Students get exactly 1 attempt regardless of this value.</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Single-attempt enforcement:</strong> Students can only start a quiz once. If a student needs a retake, the teacher must delete their previous submission via <code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code>. The student can then start fresh.</p>
 <p><strong>Note on <code>is_active</code>:</strong> This field exists on the model for frontend hide/show toggling but is <strong>not enforced by the backend</strong>. Only <code>is_published</code> gates student access. Set <code>is_published=true</code> when the quiz is ready for students.</p>
 <p><strong>Questions:</strong> Standalone only (inline text + MCQ choices + written).<br>
 <strong>Images:</strong> NOT uploadable via JSON during inline creation. Upload question images separately via <code>PATCH /learning/questions/&lt;id&gt;/</code> with <code>multipart/form-data</code> (<code>image</code> field). The response always returns the image as a full URL.</p>
@@ -1586,10 +1591,15 @@ Q2: Student answered B | Correct: B | âœ… Correct
 <td><strong>Student exam history</strong></td>
 <td><code>GET /learning/exams/my/</code></td>
 </tr>
+<tr>
+<td><strong>Delete submission</strong> (retake)</td>
+<td><code>DELETE /learning/exam-submissions/&lt;pk&gt;/delete/</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Settings:</strong> Same as quizzes (5 fields) plus <code>AFTER_CLOSE</code> visibility option (exams have <code>open_date</code>/<code>close_date</code>).</p>
 <p><strong>Note:</strong> Created at <strong>course level</strong>, not lecture level. Appears in student's Exams page and can gate lecture access via prerequisites.</p>
+<p><strong>Single-attempt enforcement:</strong> Same as quizzes — exams allow exactly 1 attempt. Teachers can delete a submission via <code>DELETE /learning/exam-submissions/&lt;pk&gt;/delete/</code> to let a student retake.</p>
 <hr>
 <h3 id="page-7-study-materials-lecture-detail-%C3%A2%E2%80%A0-materials-tab">Page 7: Study Materials (Lecture Detail â†’ Materials Tab)</h3>
 <table>
@@ -1800,6 +1810,16 @@ Shows every transaction with balance_before â†’ balance_after:
 <td>Reopen lecture access</td>
 <td><code>PATCH /courses/purchases/&lt;id&gt;/reopen/</code></td>
 <td>No body â€” grants 1 extra day (max 2 reopens)</td>
+</tr>
+<tr>
+<td><strong>Delete quiz submission</strong> (allow retake)</td>
+<td><code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code></td>
+<td>Teacher deletes submission; student can start again</td>
+</tr>
+<tr>
+<td><strong>Delete exam submission</strong> (allow retake)</td>
+<td><code>DELETE /learning/exam-submissions/&lt;pk&gt;/delete/</code></td>
+<td>Same as quiz</td>
 </tr>
 <tr>
 <td>Homework submission detail</td>

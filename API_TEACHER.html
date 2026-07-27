@@ -1561,6 +1561,12 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <td>GET</td>
 <td>Student</td>
 </tr>
+<tr>
+<td>9.16</td>
+<td><code>/learning/exam-submissions/&lt;pk&gt;/delete/</code></td>
+<td>DELETE</td>
+<td>Teacher, Assistant</td>
+</tr>
 </tbody>
 </table>
 <hr>
@@ -2037,6 +2043,42 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 ]
 </div></code></pre>
 <hr>
+<h4 id="916-delete-learningexam-submissionspkdelete">9.16 DELETE /learning/exam-submissions/<pk>/delete/</h4>
+<p><strong>Description:</strong> Delete an exam submission to allow a student to retake the exam. The student can then start and submit again as if it was their first attempt.</p>
+<p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
+<p><strong>Access Control:</strong></p>
+<ul>
+<li>Teachers can only delete submissions for exams in their own courses.</li>
+<li>Assistants can only delete submissions for their teacher's courses.</li>
+<li>Students and other roles are blocked with 403.</li>
+</ul>
+<p><strong>Request Body:</strong> None</p>
+<p><strong>Success Response — 204 No Content</strong></p>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403</td>
+<td>Not the course owner</td>
+</tr>
+<tr>
+<td>404</td>
+<td>Submission not found</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Business Rules:</strong></p>
+<ul>
+<li>Deleting a submission removes all answer records. The student gets a fresh start.</li>
+<li>This is the <strong>only way</strong> to give a student a retake (single-attempt enforcement).</li>
+</ul>
+<hr>
 <h4 id="914-patchput-learningexam-choicesid">9.14 PATCH/PUT /learning/exam-choices/<id>/</h4>
 <p><strong>Description:</strong> Update an individual exam choice (upload/delete image, update text/order/correctness). Same pattern as quiz choices.</p>
 <p><strong>Authentication:</strong> Teacher, Assistant</p>
@@ -2410,6 +2452,12 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <td><code>/learning/quizzes/my/</code></td>
 <td>GET</td>
 <td>Student</td>
+</tr>
+<tr>
+<td>11.17</td>
+<td><code>/learning/quiz-submissions/&lt;pk&gt;/delete/</code></td>
+<td>DELETE</td>
+<td>Teacher, Assistant</td>
 </tr>
 </tbody>
 </table>
@@ -3082,6 +3130,42 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   }
 ]
 </div></code></pre>
+<hr>
+<h4 id="1117-delete-learningquiz-submissionspkdelete">11.17 DELETE /learning/quiz-submissions/<pk>/delete/</h4>
+<p><strong>Description:</strong> Delete a quiz submission to allow a student to retake the quiz. The student can then start and submit again as if it was their first attempt.</p>
+<p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
+<p><strong>Access Control:</strong></p>
+<ul>
+<li>Teachers can only delete submissions for quizzes in their own courses.</li>
+<li>Assistants can only delete submissions for their teacher's courses.</li>
+<li>Students and other roles are blocked with 403.</li>
+</ul>
+<p><strong>Request Body:</strong> None</p>
+<p><strong>Success Response — 204 No Content</strong></p>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403</td>
+<td>Not the course owner</td>
+</tr>
+<tr>
+<td>404</td>
+<td>Submission not found</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Business Rules:</strong></p>
+<ul>
+<li>Deleting a submission removes all answer records. The student gets a fresh start.</li>
+<li>This is the <strong>only way</strong> to give a student a retake (single-attempt enforcement).</li>
+</ul>
 <hr>
 <hr>
 <hr>

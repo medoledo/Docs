@@ -2079,11 +2079,7 @@ code {
 <td>404</td>
 </tr>
 <tr>
-<td>You must not have already taken it (if <code>max_attempts=1</code>)</td>
-<td>400</td>
-</tr>
-<tr>
-<td>You must not exceed <code>max_attempts</code></td>
+<td>You must not have already started this quiz</td>
 <td>400</td>
 </tr>
 </tbody>
@@ -2092,7 +2088,7 @@ code {
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer — Save this! Required for submit and draft endpoints"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer — Which attempt this is (1, 2, 3, ...)"</span>,
+  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer — Always 1 (single-attempt enforced)"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer — Time limit. 0 means no time limit."</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601) — When this attempt began"</span>,
   <span class="hljs-attr">"questions"</span>: [
@@ -2129,11 +2125,7 @@ code {
 </tr>
 <tr>
 <td>400</td>
-<td><code>{&quot;detail&quot;: &quot;You have already taken this quiz. Multiple attempts are not allowed.&quot;}</code></td>
-</tr>
-<tr>
-<td>400</td>
-<td><code>{&quot;detail&quot;: &quot;Maximum attempts (X) reached.&quot;}</code></td>
+<td><code>{&quot;detail&quot;: &quot;You have already started this quiz. If you need to retake, ask your teacher to delete your previous submission.&quot;}</code></td>
 </tr>
 <tr>
 <td>404</td>
@@ -2423,16 +2415,47 @@ code {
 <td>403</td>
 </tr>
 <tr>
-<td>Must not exceed max attempts</td>
+<td>Must not have already started this exam</td>
 <td>400</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Request Body:</strong> None</p>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403</td>
+<td><code>{&quot;detail&quot;: &quot;You must be enrolled in this course.&quot;}</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>{&quot;detail&quot;: &quot;Exam is not available yet.&quot;}</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>{&quot;detail&quot;: &quot;Exam has already closed.&quot;}</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>{&quot;detail&quot;: &quot;You have already started this exam. If you need to retake, ask your teacher to delete your previous submission.&quot;}</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>{&quot;detail&quot;: &quot;Exam not found or not available.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer"</span>,
-  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"attempt_number"</span>: <span class="hljs-string">"integer — Always 1 (single-attempt enforced)"</span>,
   <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
   <span class="hljs-attr">"questions"</span>: [
