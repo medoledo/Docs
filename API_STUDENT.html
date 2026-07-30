@@ -435,13 +435,13 @@ code {
 </li>
 <li><a href="#10-homeworks">Homeworks</a>
 <ul>
-<li><a href="#get-learninghomeworksmy">GET /learning/homeworks/my/</a></li>
+<li><a href="#get-learninghomeworks">GET /learning/homeworks/</a></li>
 <li>[<code>POST /learning/homeworks/&lt;id&gt;/submit/](#post-learninghomeworksidsubmit)</code></li>
 </ul>
 </li>
 <li><a href="#11-quizzes">Quizzes</a>
 <ul>
-<li><a href="#get-learningquizzesmy">GET /learning/quizzes/my/</a></li>
+<li><a href="#get-learningquizzes">GET /learning/quizzes/</a></li>
 <li>[<code>POST /learning/quizzes/&lt;id&gt;/start/](#post-learningquizzesidstart)</code></li>
 <li>[<code>POST /learning/quizzes/&lt;id&gt;/submit/](#post-learningquizzesidsubmit)</code></li>
 <li>[<code>GET /learning/quizzes/&lt;id&gt;/results/](#get-learningquizzesidresults)</code></li>
@@ -449,7 +449,7 @@ code {
 </li>
 <li><a href="#12-exams">Exams</a>
 <ul>
-<li><a href="#get-learningexamsmy">GET /learning/exams/my/</a></li>
+<li><a href="#get-learningexams">GET /learning/exams/</a></li>
 <li>[<code>POST /learning/exams/&lt;id&gt;/start/](#post-learningexamsidstart)</code></li>
 <li>[<code>POST /learning/exams/&lt;id&gt;/submit/](#post-learningexamsidsubmit)</code></li>
 <li>[<code>GET /learning/exam-submissions/&lt;id&gt;/](#get-learningexam-submissionsid)</code></li>
@@ -463,8 +463,9 @@ code {
 <li><a href="#14-student-dashboard">Student Dashboard</a>
 <ul>
 <li><a href="#get-coursesmy-lectures"><code>GET /courses/my-lectures/</code></a></li>
-<li><a href="#get-learninghomeworksall"><code>GET /learning/homeworks/all/</code></a></li>
-<li><a href="#get-learningquizzesall"><code>GET /learning/quizzes/all/</code></a></li>
+<li><a href="#get-learninghomeworks"><code>GET /learning/homeworks/</code></a></li>
+<li><a href="#get-learningquizzes"><code>GET /learning/quizzes/</code></a></li>
+<li><a href="#get-coursesstudentdashboard"><code>GET /courses/student/dashboard/</code></a></li>
 </ul>
 </li>
 </ol>
@@ -1080,9 +1081,9 @@ code {
   <span class="hljs-attr">"materials_count"</span>: <span class="hljs-string">"Integer — Number of active study materials"</span>,
   <span class="hljs-attr">"homeworks_count"</span>: <span class="hljs-string">"Integer — Number of published homeworks"</span>,
   <span class="hljs-attr">"quizzes_count"</span>: <span class="hljs-string">"Integer — Number of published quizzes"</span>,
-  <span class="hljs-attr">"prerequisites"</span>: [
+   <span class="hljs-attr">"prerequisites"</span>: [
     {
-      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (homework|quiz|exam)"</span>,
+      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (quiz|exam)"</span>,
       <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"String"</span>,
       <span class="hljs-attr">"passing_score"</span>: <span class="hljs-string">"Decimal"</span>
     }
@@ -1129,13 +1130,10 @@ code {
 </table>
 <hr>
 <h3 id="get-courseslecturesidavailable-assessments"><code>GET /courses/lectures/&lt;id&gt;/available-assessments/</code></h3>
-<p><strong>Description:</strong> Returns all homeworks, quizzes, and exams available for a lecture. Students see only published assessments. Teachers see all.</p>
+<p><strong>Description:</strong> Returns all quizzes and exams available for a lecture. Students see only published assessments. Teachers see all.</p>
 <p><strong>Authentication:</strong> Any authenticated user (students see only published)</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"homeworks"</span>: [
-    { <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"String"</span>, <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span> }
-  ],
   <span class="hljs-attr">"quizzes"</span>: [
     { <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"String"</span>, <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span> }
   ],
@@ -1161,7 +1159,7 @@ code {
 </table>
 <hr>
 <h3 id="get-courseslecturesidprerequisites"><code>GET /courses/lectures/&lt;id&gt;/prerequisites/</code></h3>
-<p><strong>Description:</strong> List all prerequisites for a lecture. Shows what homework/quiz/exam must be passed before accessing the lecture's videos.</p>
+<p><strong>Description:</strong> List all prerequisites for a lecture. Shows what quiz or exam must be passed before accessing the lecture's videos.</p>
 <p><strong>Authentication:</strong> Any authenticated user (students can read)</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
@@ -1171,7 +1169,7 @@ code {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"lecture"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span>,
-      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (homework|quiz|exam)"</span>,
+      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (quiz|exam)"</span>,
       <span class="hljs-attr">"content_id"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"passing_score"</span>: <span class="hljs-string">"Decimal"</span>,
       <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"String"</span>,
@@ -1445,11 +1443,11 @@ code {
 <td><code>403</code></td>
 </tr>
 <tr>
-<td>Prerequisite homework not passed</td>
+<td>Prerequisite quiz not passed</td>
 <td><code>403</code></td>
 </tr>
 <tr>
-<td>Prerequisite quiz not passed</td>
+<td>Prerequisite exam not passed</td>
 <td><code>403</code></td>
 </tr>
 </tbody>
@@ -1482,7 +1480,7 @@ code {
 <tr>
 <td><code>403</code></td>
 <td>Prerequisite not met</td>
-<td><code>{&quot;error&quot;: &quot;You must pass the homework (ID X) before accessing this video.&quot;}</code></td>
+<td><code>{&quot;error&quot;: &quot;You must pass the quiz (ID X) before accessing this video.&quot;}</code></td>
 </tr>
 <tr>
 <td><code>404</code></td>
@@ -1826,21 +1824,32 @@ code {
 <h2 id="10-homeworks">10. Homeworks</h2>
 <p>Homework uses the <strong>Bubble Sheet</strong> model. Students see question numbers with A/B/C/D choices, select answers, and submit. All questions are auto-graded immediately.</p>
 <hr>
-<h3 id="get-learninghomeworksmy">GET /learning/homeworks/my/</h3>
-<p><strong>Description:</strong> Get all homework submissions for the logged-in student.</p>
+<h3 id="get-learninghomeworks">GET /learning/homeworks/</h3>
+<p><strong>Description:</strong> List homeworks. For students, returns homeworks for purchased lectures including submission status, score, and grade visibility.</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Success Response — 200 OK:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"homework_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"homework_title"</span>: <span class="hljs-string">"string - Description of the homework"</span>,
-    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal)"</span>,
-    <span class="hljs-attr">"status"</span>: <span class="hljs-string">"string (submitted|graded)"</span>,
-    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>
-  }
-]
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"is_published"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"show_grades"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_count"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"is_submitted"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
+      <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+      <span class="hljs-attr">"status"</span>: <span class="hljs-string">"string (submitted|graded) | null"</span>,
+      <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
+      <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>
+    }
+  ]
+}
 </div></code></pre>
 <hr>
 <h3 id="get-learninghomeworksid"><code>GET /learning/homeworks/&lt;id&gt;/</code></h3>
@@ -1966,7 +1975,7 @@ code {
 <tbody>
 <tr>
 <td>11.1</td>
-<td><code>/learning/quizzes/my/</code></td>
+<td><code>/learning/quizzes/</code></td>
 <td>GET</td>
 <td>Student</td>
 </tr>
@@ -2009,22 +2018,37 @@ code {
 </tbody>
 </table>
 <hr>
-<h4 id="111-get-learningquizzesmy">11.1 GET /learning/quizzes/my/</h4>
-<p><strong>Description:</strong> Get all quiz submissions for the logged-in student across all courses and lectures. Includes score visibility and answers visibility status.</p>
+<h4 id="111-get-learningquizzes">11.1 GET /learning/quizzes/</h4>
+<p><strong>Description:</strong> List quizzes. For students, returns quizzes for purchased lectures including quiz status, submission info, score, and visibility.</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Success Response — 200 OK:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Null if score_visibility=manual and not released yet"</span>,
-    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null — Null if not yet submitted"</span>,
-    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean — Whether the score is currently visible to you"</span>,
-    <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-string">"boolean — Whether correct answers are currently visible to you"</span>
-  }
-]
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"is_published"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_count"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"settings"</span>: {
+        <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
+        <span class="hljs-attr">"score_visibility"</span>: <span class="hljs-string">"string (immediate|manual)"</span>,
+        <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"string (immediate|manual)"</span>,
+        <span class="hljs-attr">"question_order"</span>: <span class="hljs-string">"string (fixed|random)"</span>
+      },
+      <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
+      <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
+      <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+      <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>
+    }
+  ]
+}
 </div></code></pre>
 <hr>
 <h4 id="112-get-learningquizzesid">11.2 GET /learning/quizzes/<id>/</h4>
@@ -2343,7 +2367,7 @@ code {
 <tbody>
 <tr>
 <td>12.1</td>
-<td><code>/learning/exams/my/</code></td>
+<td><code>/learning/exams/</code></td>
 <td>GET</td>
 <td>Student</td>
 </tr>
@@ -2374,22 +2398,33 @@ code {
 </tbody>
 </table>
 <hr>
-<h4 id="121-get-learningexamsmy">12.1 GET /learning/exams/my/</h4>
-<p><strong>Description:</strong> Get all exam submissions for the logged-in student across all courses.</p>
+<h4 id="121-get-learningexams">12.1 GET /learning/exams/</h4>
+<p><strong>Description:</strong> List exams. For students, returns exams for their enrolled courses including quiz status, submission info, score, and visibility.</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Success Response — 200 OK:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"exam_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Hidden if score_visibility=manual and not released"</span>,
-    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
-    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
-    <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-string">"boolean"</span>
-  }
-]
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"course"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"is_published"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_count"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"open_date"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
+      <span class="hljs-attr">"close_date"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
+      <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
+      <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
+      <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+      <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>
+    }
+  ]
+}
 </div></code></pre>
 <hr>
 <h4 id="122-post-learningexamsidstart">12.2 POST /learning/exams/<id>/start/</h4>
@@ -2587,32 +2622,32 @@ code {
 </tbody>
 </table>
 <hr>
-<h3 id="get-learninghomeworksall"><code>GET /learning/homeworks/all/</code></h3>
-<p><strong>Description:</strong> Returns ALL homeworks for all purchased lectures across all courses. Shows whether submitted or not, and score if graded.</p>
+<h3 id="get-learninghomeworks"><code>GET /learning/homeworks/</code></h3>
+<p><strong>Description:</strong> List homeworks with submission status. For students, shows all homeworks for purchased lectures including whether submitted, score, and grade visibility. (Replaces the removed <code>/homeworks/all/</code> endpoint.)</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Success Response — 200 OK:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"homework_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"is_published"</span>: <span class="hljs-string">"boolean"</span>,
-    <span class="hljs-attr">"show_grades"</span>: <span class="hljs-string">"boolean"</span>,
-    <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"is_submitted"</span>: <span class="hljs-string">"boolean"</span>,
-    <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
-    <span class="hljs-attr">"status"</span>: <span class="hljs-string">"string (submitted|graded) | null"</span>,
-    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>
-  }
-]
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"is_published"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"show_grades"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_count"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"is_submitted"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
+      <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+      <span class="hljs-attr">"status"</span>: <span class="hljs-string">"string (submitted|graded) | null"</span>,
+      <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
+      <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>
+    }
+  ]
+}
 </div></code></pre>
 <p><strong>Error Responses:</strong></p>
 <table>
@@ -2637,37 +2672,107 @@ code {
 </tbody>
 </table>
 <hr>
-<h3 id="get-learningquizzesall"><code>GET /learning/quizzes/all/</code></h3>
-<p><strong>Description:</strong> Returns ALL quizzes for all purchased lectures across all courses. Shows status (not_started/in_progress/submitted), score if visible, and settings.</p>
+<h3 id="get-learningquizzes"><code>GET /learning/quizzes/</code></h3>
+<p><strong>Description:</strong> List quizzes with student progress status. For students, shows all quizzes for purchased lectures with quiz status (not_started/in_progress/submitted), submission info, and score visibility. (Replaces the removed <code>/quizzes/all/</code> endpoint.)</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Success Response — 200 OK:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"string (decimal)"</span>,
-    <span class="hljs-attr">"settings"</span>: {
-      <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"score_visibility"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"string"</span>
-    },
-    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
-    <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
-    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean | null"</span>,
-    <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-string">"boolean | null"</span>,
-    <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
-    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"title"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"description"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"is_published"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"total_points"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_count"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"settings"</span>: {
+        <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
+        <span class="hljs-attr">"score_visibility"</span>: <span class="hljs-string">"string"</span>,
+        <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"string"</span>
+      },
+      <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
+      <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
+      <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
+      <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
+      <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>
+    }
+  ]
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>No student profile</td>
+<td><code>{&quot;error&quot;: &quot;Student profile not found&quot;}</code></td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Not authenticated</td>
+<td><code>{&quot;detail&quot;: &quot;Authentication credentials were not provided.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 id="get-coursesstudentdashboard"><code>GET /courses/student/dashboard/</code></h3>
+<p><strong>Description:</strong> One consolidated student landing page endpoint. Returns enrolled courses with balances, lecture stats, nearly-expired lectures, homework stats, and quiz stats in a single response. Replaces 5 separate API calls.</p>
+<p><strong>Authentication:</strong> Student</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"enrolled_courses"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"cover_picture"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"teacher_picture"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"grade_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"string (decimal)"</span>,
+      <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"purchased_lectures"</span>: <span class="hljs-string">"integer"</span>
+    }
+  ],
+  <span class="hljs-attr">"my_lectures"</span>: {
+    <span class="hljs-attr">"total"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"active"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"expired"</span>: <span class="hljs-string">"integer"</span>
+  },
+  <span class="hljs-attr">"nearly_expired_lectures"</span>: [
+    {
+      <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
+      <span class="hljs-attr">"remaining_hours"</span>: <span class="hljs-string">"integer"</span>
+    }
+  ],
+  <span class="hljs-attr">"homeworks"</span>: {
+    <span class="hljs-attr">"total"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"submitted"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"graded"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"pending"</span>: <span class="hljs-string">"integer"</span>
+  },
+  <span class="hljs-attr">"quizzes"</span>: {
+    <span class="hljs-attr">"total"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"not_started"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"in_progress"</span>: <span class="hljs-string">"integer"</span>,
+    <span class="hljs-attr">"submitted"</span>: <span class="hljs-string">"integer"</span>
   }
-]
+}
 </div></code></pre>
 <p><strong>Error Responses:</strong></p>
 <table>

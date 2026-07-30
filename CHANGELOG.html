@@ -367,9 +367,142 @@ code {
   </script>
 <h1 id="edutrack-api-changelog">EduTrack API Changelog</h1>
 <blockquote>
-<p><strong>Last Updated:</strong> July 27, 2026</p>
+<p><strong>Last Updated:</strong> July 28, 2026</p>
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
+<hr>
+<h2 id="prerequisites-rework--quizexam-only-same-lecture-validation">Prerequisites Rework — Quiz/Exam Only, Same-Lecture Validation</h2>
+<h3 id="lectureprerequisite-changes"><code>LecturePrerequisite</code> changes</h3>
+<p><strong>Before:</strong> Could set homework, quiz, or exam from any lecture as a prerequisite. Students might need to buy an extra lecture just to access a prerequisite assessment.</p>
+<p><strong>After:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>homework</code> choice removed</td>
+<td>Prerequisites can only be quizzes or exams</td>
+</tr>
+<tr>
+<td>Same-lecture validation</td>
+<td>Prerequisite quizzes <strong>must</strong> belong to the same lecture being gated</td>
+</tr>
+<tr>
+<td>Exams remain course-level</td>
+<td>Exams can still be used as prerequisites for any lecture in the course</td>
+</tr>
+</tbody>
+</table>
+<p><strong>New prerequisite flow for teachers:</strong></p>
+<ol>
+<li>Create a <strong>quiz inside the lecture</strong> you want to gate</li>
+<li>Write questions that test prerequisite knowledge from earlier lectures</li>
+<li>Set that quiz as the prerequisite with a passing_score</li>
+<li>Student buys the lecture → takes the quiz → if they know the material, they pass → videos unlock</li>
+<li>No extra purchases needed — the prerequisite assessment is in the same lecture</li>
+</ol>
+<p><strong>Error if trying to use a quiz from a different lecture:</strong></p>
+<pre class="hljs"><code><div>{<span class="hljs-attr">"non_field_errors"</span>: [<span class="hljs-string">"Prerequisite quiz must belong to the same lecture. Quizzes from other lectures cannot be used as prerequisites."</span>]}
+</div></code></pre>
+<p><strong>API changes:</strong></p>
+<ul>
+<li><code>GET /courses/lectures/&lt;pk&gt;/available-assessments/</code> no longer returns <code>homeworks</code></li>
+<li><code>VideoPlayView</code> no longer checks homework prerequisites</li>
+<li>Signals cleanup for homework prerequisites removed</li>
+</ul>
+<hr>
+<h2 id="multi-identifier-login-email-gmail-phone">Multi-Identifier Login (Email, Gmail, Phone)</h2>
+<h3 id="post-accountslogin--login-with-username-email-gmail-or-student-phone"><code>POST /accounts/login/</code> — Login with username, email, gmail, or student phone</h3>
+<p><strong>Before:</strong> Only accepted <code>username</code> (the <code>User.username</code> field). Students who forgot their username couldn't log in even though they knew their email.</p>
+<p><strong>After:</strong> The <code>username</code> field now accepts:</p>
+<ol>
+<li>Username (direct match)</li>
+<li>Email (<code>User.email</code>)</li>
+<li>Gmail (any profile's <code>gmail</code> field — Student, Teacher, Assistant, SiteOwner)</li>
+<li>Phone number (<code>StudentProfile.phone_number</code> — unique field, students only)</li>
+</ol>
+<p>Backend resolves the input to the actual username before authenticating. No frontend changes needed — same <code>{&quot;username&quot;: &quot;...&quot;, &quot;password&quot;: &quot;...&quot;}</code> request body.</p>
+<p><strong>Files changed:</strong> <code>accounts/serializers.py</code></p>
+<hr>
+<h2 id="student-dashboard-consolidated-endpoint">Student Dashboard Consolidated Endpoint</h2>
+<h3 id="get-coursesstudentdashboard"><code>GET /courses/student/dashboard/</code></h3>
+<p><strong>New consolidated endpoint</strong> that returns all student dashboard data in a single response, replacing 5 separate API calls:</p>
+<table>
+<thead>
+<tr>
+<th>Previously Required Calls</th>
+<th>Now Replaced By</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /courses/enrollments/?status=approved</code></td>
+<td><code>GET /courses/student/dashboard/</code></td>
+</tr>
+<tr>
+<td><code>GET /payments/balance/</code></td>
+<td><code>GET /courses/student/dashboard/</code></td>
+</tr>
+<tr>
+<td><code>GET /courses/my-lectures/</code></td>
+<td><code>GET /courses/student/dashboard/</code></td>
+</tr>
+<tr>
+<td><code>GET /learning/homeworks/</code></td>
+<td><code>GET /courses/student/dashboard/</code></td>
+</tr>
+<tr>
+<td><code>GET /learning/quizzes/</code></td>
+<td><code>GET /courses/student/dashboard/</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Response includes:</strong> <code>enrolled_courses[]</code> (with per-course balance, teacher info, purchased lecture count), <code>my_lectures</code> stats (total/active/expired), <code>nearly_expired_lectures[]</code> (lectures expiring soon with remaining hours), <code>homeworks</code> stats (total/submitted/graded/pending), and <code>quizzes</code> stats (total/not_started/in_progress/submitted).</p>
+<p><strong>Authentication:</strong> Student only</p>
+<p><strong>Files changed:</strong> <code>courses/views.py</code>, <code>courses/serializers.py</code>, <code>courses/urls.py</code></p>
+<hr>
+<h2 id="api-consolidation--removed-duplicate-endpoints">API Consolidation — Removed Duplicate Endpoints</h2>
+<h3 id="removed-endpoints">Removed Endpoints</h3>
+<p>The following duplicate student-only endpoints have been <strong>removed</strong>. Their data is now available through the existing list endpoints (which now include student-specific submission fields).</p>
+<table>
+<thead>
+<tr>
+<th>Removed Endpoint</th>
+<th>Replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /learning/quizzes/my/</code></td>
+<td><code>GET /learning/quizzes/</code> (now includes <code>quiz_status</code>, <code>submission_id</code>, <code>score</code>, <code>score_visible</code> for students)</td>
+</tr>
+<tr>
+<td><code>GET /learning/quizzes/all/</code></td>
+<td><code>GET /learning/quizzes/</code> (same enhanced response)</td>
+</tr>
+<tr>
+<td><code>GET /learning/homeworks/my/</code></td>
+<td><code>GET /learning/homeworks/</code> (now includes <code>is_submitted</code>, <code>submission_id</code>, <code>score</code>, <code>status</code>, <code>submitted_at</code> for students)</td>
+</tr>
+<tr>
+<td><code>GET /learning/homeworks/all/</code></td>
+<td><code>GET /learning/homeworks/</code> (same enhanced response)</td>
+</tr>
+<tr>
+<td><code>GET /learning/exams/my/</code></td>
+<td><code>GET /learning/exams/</code> (now includes <code>quiz_status</code>, <code>submission_id</code>, <code>score</code>, <code>score_visible</code> for students)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="enhanced-list-endpoints">Enhanced List Endpoints</h3>
+<p><strong><code>GET /learning/quizzes/</code></strong> — NEW fields for students: <code>quiz_status</code> (not_started|in_progress|submitted), <code>submission_id</code>, <code>score</code>, <code>score_visible</code></p>
+<p><strong><code>GET /learning/homeworks/</code></strong> — NEW fields for students: <code>question_count</code>, <code>is_submitted</code>, <code>submission_id</code>, <code>score</code>, <code>status</code> (submitted|graded), <code>submitted_at</code></p>
+<p><strong><code>GET /learning/exams/</code></strong> — NEW fields for students: <code>quiz_status</code> (not_started|in_progress|submitted), <code>submission_id</code>, <code>score</code>, <code>score_visible</code></p>
+<p><strong>Files changed:</strong> <code>learning/views.py</code>, <code>learning/serializers.py</code>, <code>learning/urls.py</code></p>
 <hr>
 <h2 id="quizexam-question-editing--auto-regrade-on-changes">Quiz/Exam Question Editing — Auto-Regrade on Changes</h2>
 <h3 id="putpatch-learningquizzesid-and-learningexamsid"><code>PUT/PATCH /learning/quizzes/&lt;id&gt;/</code> and <code>/learning/exams/&lt;id&gt;/</code></h3>

@@ -949,7 +949,7 @@ code {
   <span class="hljs-attr">"quizzes_count"</span>: <span class="hljs-string">"Integer � Number of published quizzes"</span>,
   <span class="hljs-attr">"prerequisites"</span>: [
     {
-      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (homework|quiz|exam)"</span>,
+      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (quiz|exam)"</span>,
       <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"String"</span>,
       <span class="hljs-attr">"passing_score"</span>: <span class="hljs-string">"Decimal"</span>
     }
@@ -1243,6 +1243,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
     {
       <span class="hljs-attr">"student_id"</span>: <span class="hljs-number">1</span>,
       <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Ahmed Ali"</span>,
+      <span class="hljs-attr">"student_name_ar"</span>: <span class="hljs-string">"أحمد علي"</span>,
       <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"1234567"</span>,
       <span class="hljs-attr">"is_purchased"</span>: <span class="hljs-literal">true</span>,
       <span class="hljs-attr">"purchase"</span>: {
@@ -1336,8 +1337,8 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>student_id</code> / <code>student_name</code> / <code>student_code</code></td>
-<td>Student identity</td>
+<td><code>student_id</code> / <code>student_name</code> / <code>student_name_ar</code> / <code>student_code</code></td>
+<td>Student identity (English name + Arabic name + code)</td>
 </tr>
 <tr>
 <td><code>is_purchased</code></td>
@@ -1575,12 +1576,6 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 <tr>
 <td>9.18</td>
-<td><code>/learning/exams/my/</code></td>
-<td>GET</td>
-<td>Student</td>
-</tr>
-<tr>
-<td>9.19</td>
 <td><code>/learning/exam-submissions/&lt;pk&gt;/delete/</code></td>
 <td>DELETE</td>
 <td>Teacher, Assistant</td>
@@ -2039,6 +2034,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
       <span class="hljs-attr">"answers"</span>: [
         {
           <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer — Used to POST to /grade-written/ endpoint"</span>,
           <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"integer"</span>,
           <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
           <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
@@ -2055,6 +2051,11 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   ]
 }
 </div></code></pre>
+<p><strong>Business Rules:</strong></p>
+<ul>
+<li>For written questions: <code>is_correct</code> returns <code>&quot;corrected&quot;</code> if teacher graded it, <code>&quot;not_corrected&quot;</code> if not</li>
+<li>For MCQ questions: <code>is_correct</code> returns boolean <code>true</code>/<code>false</code> as before</li>
+</ul>
 <p><strong>Error Responses:</strong></p>
 <table>
 <thead>
@@ -2098,25 +2099,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 }
 </div></code></pre>
 <hr>
-<h4 id="915-get-learningexamsmy">9.15 GET /learning/exams/my/</h4>
-<p><strong>Description:</strong> (Student-only) Get all exam submissions for the logged-in student across all courses.</p>
-<p><strong>Authentication:</strong> Student</p>
-<p><strong>Success Response — 200 OK:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"exam_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
-    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
-    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
-    <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-string">"boolean"</span>
-  }
-]
-</div></code></pre>
-<hr>
-<h4 id="916-delete-learningexam-submissionspkdelete">9.16 DELETE /learning/exam-submissions/<pk>/delete/</h4>
+<h4 id="918-delete-learningexam-submissionspkdelete">9.18 DELETE /learning/exam-submissions/<pk>/delete/</h4>
 <p><strong>Description:</strong> Delete an exam submission to allow a student to retake the exam. The student can then start and submit again as if it was their first attempt.</p>
 <p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
 <p><strong>Access Control:</strong></p>
@@ -2152,7 +2135,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <li>This is the <strong>only way</strong> to give a student a retake (single-attempt enforcement).</li>
 </ul>
 <hr>
-<h4 id="914-patchput-learningexam-choicesid">9.14 PATCH/PUT /learning/exam-choices/<id>/</h4>
+<h4 id="917-patchput-learningexam-choicesid">9.17 PATCH/PUT /learning/exam-choices/<id>/</h4>
 <p><strong>Description:</strong> Update an individual exam choice (upload/delete image, update text/order/correctness). Same pattern as quiz choices.</p>
 <p><strong>Authentication:</strong> Teacher, Assistant</p>
 <p><strong>Content-Type:</strong> <code>multipart/form-data</code> (for image upload) or <code>application/json</code> (for text-only updates)</p>
@@ -2540,12 +2523,6 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 <tr>
 <td>11.19</td>
-<td><code>/learning/quizzes/my/</code></td>
-<td>GET</td>
-<td>Student</td>
-</tr>
-<tr>
-<td>11.20</td>
 <td><code>/learning/quiz-submissions/&lt;pk&gt;/delete/</code></td>
 <td>DELETE</td>
 <td>Teacher, Assistant</td>
@@ -3144,6 +3121,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
       <span class="hljs-attr">"answers"</span>: [
         {
           <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
+          <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer — Used to POST to /grade-written/ endpoint"</span>,
           <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"integer"</span>,
           <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
           <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
@@ -3160,6 +3138,12 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   ]
 }
 </div></code></pre>
+<p><strong>Business Rules:</strong></p>
+<ul>
+<li>For written questions: <code>is_correct</code> returns <code>&quot;corrected&quot;</code> if teacher graded it, <code>&quot;not_corrected&quot;</code> if not</li>
+<li>For MCQ questions: <code>is_correct</code> returns boolean <code>true</code>/<code>false</code> as before</li>
+<li>Use <code>submission_id</code> to call <code>POST /grade-written/</code> with the selected answer</li>
+</ul>
 <p><strong>Error Responses:</strong></p>
 <table>
 <thead>
@@ -3260,25 +3244,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tbody>
 </table>
 <hr>
-<h4 id="1116-get-learningquizzesmy">11.16 GET /learning/quizzes/my/</h4>
-<p><strong>Description:</strong> (Student-only) Get all quiz submissions for the logged-in student across all courses.</p>
-<p><strong>Authentication:</strong> Student</p>
-<p><strong>Success Response — 200 OK:</strong></p>
-<pre class="hljs"><code><div>[
-  {
-    <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null — Hidden if score_visibility=manual and not released"</span>,
-    <span class="hljs-attr">"submitted_at"</span>: <span class="hljs-string">"datetime (ISO 8601) | null"</span>,
-    <span class="hljs-attr">"score_visible"</span>: <span class="hljs-string">"boolean"</span>,
-    <span class="hljs-attr">"answers_visible"</span>: <span class="hljs-string">"boolean"</span>
-  }
-]
-</div></code></pre>
-<hr>
-<h4 id="1117-delete-learningquiz-submissionspkdelete">11.17 DELETE /learning/quiz-submissions/<pk>/delete/</h4>
+<h4 id="1116-delete-learningquiz-submissionspkdelete">11.16 DELETE /learning/quiz-submissions/<pk>/delete/</h4>
 <p><strong>Description:</strong> Delete a quiz submission to allow a student to retake the quiz. The student can then start and submit again as if it was their first attempt.</p>
 <p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
 <p><strong>Access Control:</strong></p>
@@ -3664,20 +3630,17 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <h2 id="15-student-report">15. Student Report</h2>
 <hr>
 <h2 id="16-lecture-prerequisites">16. Lecture Prerequisites</h2>
-<p>Lecture prerequisites gate video access behind assessment scores. A student cannot play a lecture's videos until they achieve the <code>passing_score</code> on the specified homework, quiz, or exam.</p>
-<p>When the teacher is setting prerequisites for a lecture, they need to know what assessments exist for that lecture. This single endpoint returns all available homeworks, quizzes, and exams in one call — so the frontend doesn't need three separate API calls.</p>
+<p>Lecture prerequisites gate video access behind assessment scores. A student cannot play a lecture's videos until they achieve the <code>passing_score</code> on the specified quiz or exam.</p>
+<p>When the teacher is setting prerequisites for a lecture, they need to know what assessments exist for that lecture. This single endpoint returns all available quizzes and exams in one call — so the frontend doesn't need separate API calls.</p>
 <blockquote>
-<p><strong>Why this endpoint exists:</strong> Without it, the frontend would have to call <code>GET /learning/homeworks/?lecture=X</code>, <code>GET /learning/quizzes/?lecture=X</code>, and <code>GET /learning/exams/?course=X</code> separately and merge the results. This endpoint exists specifically for the prerequisite picker UI and should not be deleted.</p>
+<p><strong>Why this endpoint exists:</strong> Without it, the frontend would have to call <code>GET /learning/quizzes/?lecture=X</code> and <code>GET /learning/exams/?course=X</code> separately and merge the results. This endpoint exists specifically for the prerequisite picker UI and should not be deleted.</p>
 </blockquote>
 <hr>
 <h4 id="get-courseslecturesidavailable-assessments"><code>GET /courses/lectures/&lt;id&gt;/available-assessments/</code></h4>
-<p><strong>Description:</strong> Returns all homeworks, quizzes, and exams available for a lecture, grouped by type. Teachers/assistants see all assessments for their courses. Students see only published assessments for purchased lectures.</p>
+<p><strong>Description:</strong> Returns all quizzes and exams available for a lecture, grouped by type. Teachers/assistants see all assessments for their courses. Students see only published assessments for purchased lectures.</p>
 <p><strong>Authentication:</strong> Any authenticated user</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"homeworks"</span>: [
-    { <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Bubble Sheet 1"</span>, <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span> }
-  ],
   <span class="hljs-attr">"quizzes"</span>: [
     { <span class="hljs-attr">"id"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Quiz 1"</span>, <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span> }
   ],
@@ -3688,9 +3651,9 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </div></code></pre>
 <p><strong>Notes:</strong></p>
 <ul>
-<li><code>homeworks</code> and <code>quizzes</code> are filtered by <code>lecture=&lt;id&gt;</code> (the given lecture)</li>
+<li><code>quizzes</code> are filtered by <code>lecture=&lt;id&gt;</code> (the given lecture)</li>
 <li><code>exams</code> are filtered by the <strong>course</strong> the lecture belongs to (exams are course-level)</li>
-<li>Homeworks and quizzes also include <code>lecture_id</code> and <code>lecture_name</code> so the teacher can identify which lecture each assessment belongs to</li>
+<li>Quizzes also include <code>lecture_id</code> and <code>lecture_name</code> so the teacher can identify which lecture each assessment belongs to</li>
 <li>Exams are course-level (no lecture FK), so they only include <code>id</code> and <code>title</code></li>
 <li>Results are empty arrays rather than omitted if no assessments exist</li>
 </ul>
@@ -3706,10 +3669,10 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
       <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>,
       <span class="hljs-attr">"lecture"</span>: <span class="hljs-number">5</span>,
       <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Chapter 1 — Introduction"</span>,
-      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"homework"</span>,
+      <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"quiz"</span>,
       <span class="hljs-attr">"content_id"</span>: <span class="hljs-number">12</span>,
       <span class="hljs-attr">"passing_score"</span>: <span class="hljs-string">"50.00"</span>,
-      <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"Homework 1 — Chapter 1"</span>,
+      <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"Quiz 1 — Chapter 1"</span>,
       <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"2026-07-17T23:00:00Z"</span>
     }
   ]
@@ -3743,7 +3706,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <tr>
 <td><code>content_type</code></td>
 <td>String</td>
-<td><code>homework</code>, <code>quiz</code>, or <code>exam</code></td>
+<td><code>quiz</code> or <code>exam</code></td>
 </tr>
 <tr>
 <td><code>content_id</code></td>
@@ -3769,11 +3732,11 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </table>
 <hr>
 <h4 id="post-courseslecturesidprerequisites"><code>POST /courses/lectures/&lt;id&gt;/prerequisites/</code></h4>
-<p><strong>Description:</strong> Add a prerequisite to a lecture. Student must pass this homework/quiz/exam before accessing the lecture's videos.</p>
+<p><strong>Description:</strong> Add a prerequisite to a lecture. Student must pass this quiz or exam before accessing the lecture's videos.</p>
 <p><strong>Authentication:</strong> Teacher, Assistant (ownership-scoped)</p>
 <p><strong>Request Body:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (Required) — homework|quiz|exam"</span>,
+  <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"String (Required) — quiz|exam"</span>,
   <span class="hljs-attr">"content_id"</span>: <span class="hljs-string">"Integer (Required) — ID of the homework or quiz"</span>,
   <span class="hljs-attr">"passing_score"</span>: <span class="hljs-string">"Decimal (Optional, default: 50.0) — Minimum score required to pass"</span>
 }
@@ -3783,10 +3746,10 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>,
   <span class="hljs-attr">"lecture"</span>: <span class="hljs-number">5</span>,
   <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Chapter 1 — Introduction"</span>,
-  <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"homework"</span>,
+  <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"quiz"</span>,
   <span class="hljs-attr">"content_id"</span>: <span class="hljs-number">12</span>,
   <span class="hljs-attr">"passing_score"</span>: <span class="hljs-string">"50.00"</span>,
-  <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"Homework 1 — Chapter 1"</span>,
+  <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"Quiz 1 — Chapter 1"</span>,
   <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"2026-07-17T23:00:00Z"</span>
 }
 </div></code></pre>
@@ -3810,10 +3773,10 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>,
   <span class="hljs-attr">"lecture"</span>: <span class="hljs-number">5</span>,
   <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Chapter 1 — Introduction"</span>,
-  <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"homework"</span>,
+  <span class="hljs-attr">"content_type"</span>: <span class="hljs-string">"quiz"</span>,
   <span class="hljs-attr">"content_id"</span>: <span class="hljs-number">12</span>,
   <span class="hljs-attr">"passing_score"</span>: <span class="hljs-string">"75.00"</span>,
-  <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"Homework 1 — Chapter 1"</span>,
+  <span class="hljs-attr">"content_name"</span>: <span class="hljs-string">"Quiz 1 — Chapter 1"</span>,
   <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"2026-07-17T23:00:00Z"</span>
 }
 </div></code></pre>
@@ -3825,7 +3788,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <p><strong>Success Response — 204 No Content</strong></p>
 <hr>
 <h3 id="data-integrity--orphan-cleanup">Data Integrity — Orphan Cleanup</h3>
-<p>When a homework, quiz, or exam is <strong>deleted</strong>, all <code>LecturePrerequisite</code> records that reference it are <strong>automatically deleted</strong> via database signals. This prevents dangling prerequisites that could never be passed.</p>
+<p>When a quiz or exam is <strong>deleted</strong>, all <code>LecturePrerequisite</code> records that reference it are <strong>automatically deleted</strong> via database signals. This prevents dangling prerequisites that could never be passed.</p>
 <p><strong>What happens when content changes:</strong></p>
 <table>
 <thead>
@@ -3836,7 +3799,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </thead>
 <tbody>
 <tr>
-<td><strong>Homework/Quiz/Exam deleted</strong></td>
+<td><strong>Quiz/Exam deleted</strong></td>
 <td>Prerequisite is auto-deleted (signal)</td>
 </tr>
 <tr>

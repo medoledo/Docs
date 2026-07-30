@@ -381,7 +381,7 @@ code {
 <h2 id="1-authentication">1. Authentication</h2>
 <hr>
 <h3 id="post-accountslogin">POST /accounts/login/</h3>
-<p><strong>Description:</strong> Authenticates a user with username and password. Returns user data in the JSON body and sets JWT tokens as HTTP-Only cookies.</p>
+<p><strong>Description:</strong> Authenticates a user with username, email, gmail, or student phone number + password. Returns user data in the JSON body and sets JWT tokens as HTTP-Only cookies.</p>
 <p><strong>Cookies set on success:</strong></p>
 <ul>
 <li><code>access_token</code>  JWT access token, 30 min expiry, httpOnly, Secure, SameSite=None, Path=/</li>
@@ -394,10 +394,43 @@ code {
 <p><strong>Content-Type:</strong> <code>application/json</code></p>
 <p><strong>Request Body:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"username"</span>: <span class="hljs-string">"String (Required)"</span>,
+  <span class="hljs-attr">"username"</span>: <span class="hljs-string">"String (Required) — Username, email, gmail, or student phone number"</span>,
   <span class="hljs-attr">"password"</span>: <span class="hljs-string">"String (Required)"</span>
 }
 </div></code></pre>
+<p><strong>Login Identifier Resolution:</strong>
+The <code>username</code> field accepts any of the following (resolved in order):</p>
+<table>
+<thead>
+<tr>
+<th>Input type</th>
+<th>Example</th>
+<th>Works for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Username</td>
+<td><code>&quot;hazem123&quot;</code></td>
+<td>All roles</td>
+</tr>
+<tr>
+<td>Email</td>
+<td><code>&quot;hazem@gmail.com&quot;</code></td>
+<td>All roles (matches <code>User.email</code>)</td>
+</tr>
+<tr>
+<td>Gmail</td>
+<td><code>&quot;hazem@gmail.com&quot;</code></td>
+<td>All roles (matches profile's <code>gmail</code> field)</td>
+</tr>
+<tr>
+<td>Phone number</td>
+<td><code>&quot;01012345678&quot;</code></td>
+<td>Students only (matches <code>StudentProfile.phone_number</code>)</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String (siteowner|teacher|assistant|student)"</span>,
