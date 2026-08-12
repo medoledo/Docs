@@ -368,9 +368,11 @@ code {
 <h1 id="edutrack-online--bunny-stream-integration">EduTrack Online — Bunny Stream Integration</h1>
 <blockquote>
 <p><strong>Target Audience:</strong> Next.js Frontend Developers
-<strong>Library ID:</strong> 712312
-<strong>CDN Hostname:</strong> <code>vz-855cb49f-e03.b-cdn.net</code>
-<strong>TUS Upload Endpoint:</strong> <code>https://video.bunnycdn.com/tusupload</code></p>
+<strong>Library ID:</strong> 725542
+<strong>CDN Hostname:</strong> <code>vz-2fe271ec-aba.b-cdn.net</code>
+<strong>Embed Player:</strong> <code>https://player.mediadelivery.net/embed/725542/{video_id}</code>
+<strong>TUS Upload Endpoint:</strong> <code>https://video.bunnycdn.com/tusupload</code>
+<strong>Security:</strong> MediaCage Basic DRM (embed-only playback) — token auth OFF (embed + CDN); embed-token signing supported via <code>BUNNY_STREAM_TOKEN_AUTH_KEY</code> if ever enabled</p>
 </blockquote>
 <hr>
 <h2 id="overview">Overview</h2>
@@ -399,8 +401,8 @@ code {
       │     status from Bunny API)   │                             │
       │ ─────────────────────────►   │── GET /library/{id}/videos ─►│
       │                              │◄── {status: 4} ────────────│
-      │ ◄── {bunny_status: 4,        │                             │
-      │      is_active: true}        │                             │
+      │ ◄── {bunny_status: 3,          │                             │
+      │      is_active: true}          │                             │
 </div></code></pre>
 <hr>
 <h2 id="table-of-contents">Table of Contents</h2>
@@ -496,7 +498,7 @@ No request body
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"video_id"</span>: <span class="hljs-number">42</span>,
   <span class="hljs-attr">"bunny_video_id"</span>: <span class="hljs-string">"a1b2c3d4-e5f6-7890-abcd-ef1234567890"</span>,
-  <span class="hljs-attr">"library_id"</span>: <span class="hljs-number">712312</span>,
+  <span class="hljs-attr">"library_id"</span>: <span class="hljs-number">725542</span>,
   <span class="hljs-attr">"expiration_time"</span>: <span class="hljs-number">1721400000</span>,
   <span class="hljs-attr">"signature"</span>: <span class="hljs-string">"7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8"</span>
 }
@@ -506,7 +508,7 @@ No request body
   <span class="hljs-attr">"video_id"</span>: <span class="hljs-number">42</span>,
   <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Upload entry already exists. Use these TUS credentials to upload or re-create the video entry."</span>,
   <span class="hljs-attr">"bunny_video_id"</span>: <span class="hljs-string">"a1b2c3d4-e5f6-7890-abcd-ef1234567890"</span>,
-  <span class="hljs-attr">"library_id"</span>: <span class="hljs-number">712312</span>,
+  <span class="hljs-attr">"library_id"</span>: <span class="hljs-number">725542</span>,
   <span class="hljs-attr">"expiration_time"</span>: <span class="hljs-number">1721400000</span>,
   <span class="hljs-attr">"signature"</span>: <span class="hljs-string">"7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8"</span>
 }
@@ -529,7 +531,7 @@ No request body
 <tr>
 <td>400</td>
 <td><code>&quot;This video has already been finalized.&quot;</code></td>
-<td>Video is already encoded (status=4). Delete and re-create to upload a new file.</td>
+<td>Video is already in a ready status (3/4). Delete and re-create to upload a new file.</td>
 </tr>
 <tr>
 <td>403</td>
@@ -677,27 +679,31 @@ JavaScript's <code>Date.now()</code> returns <strong>milliseconds</strong>. If y
 
     <span class="hljs-keyword">switch</span> (video.bunny_status) {
       <span class="hljs-keyword">case</span> <span class="hljs-number">0</span>:
-        setStatus(<span class="hljs-string">'Created (waiting for upload)'</span>);
+        setStatus(<span class="hljs-string">'Queued (waiting for upload / encoding)'</span>);
         <span class="hljs-keyword">break</span>;
       <span class="hljs-keyword">case</span> <span class="hljs-number">1</span>:
-        setStatus(<span class="hljs-string">'Uploaded (encoding pending)'</span>);
-        <span class="hljs-keyword">break</span>;
-      <span class="hljs-keyword">case</span> <span class="hljs-number">2</span>:
         setStatus(<span class="hljs-string">'Processing...'</span>);
         <span class="hljs-keyword">break</span>;
-      <span class="hljs-keyword">case</span> <span class="hljs-number">3</span>:
-        setStatus(<span class="hljs-string">'Transcoding...'</span>);
+      <span class="hljs-keyword">case</span> <span class="hljs-number">2</span>:
+        setStatus(<span class="hljs-string">'Encoding...'</span>);
         <span class="hljs-keyword">break</span>;
+      <span class="hljs-keyword">case</span> <span class="hljs-number">3</span>:
       <span class="hljs-keyword">case</span> <span class="hljs-number">4</span>:
         setStatus(<span class="hljs-string">'Ready ✅'</span>);
         clearInterval(interval);
         setIsReady(<span class="hljs-literal">true</span>);
         <span class="hljs-keyword">break</span>;
       <span class="hljs-keyword">case</span> <span class="hljs-number">5</span>:
-        setStatus(<span class="hljs-string">'Error ❌'</span>);
+        setStatus(<span class="hljs-string">'Failed ❌'</span>);
         clearInterval(interval);
         <span class="hljs-keyword">break</span>;
       <span class="hljs-keyword">case</span> <span class="hljs-number">6</span>:
+        setStatus(<span class="hljs-string">'Uploading...'</span>);
+        <span class="hljs-keyword">break</span>;
+      <span class="hljs-keyword">case</span> <span class="hljs-number">7</span>:
+        setStatus(<span class="hljs-string">'Uploaded (encoding pending)'</span>);
+        <span class="hljs-keyword">break</span>;
+      <span class="hljs-keyword">case</span> <span class="hljs-number">8</span>:
         setStatus(<span class="hljs-string">'Upload Failed ❌'</span>);
         clearInterval(interval);
         <span class="hljs-keyword">break</span>;
@@ -712,11 +718,11 @@ JavaScript's <code>Date.now()</code> returns <strong>milliseconds</strong>. If y
 <p><strong>How it works:</strong> Each call to <code>GET /courses/videos/&lt;id&gt;/</code> checks:</p>
 <ol>
 <li>Does the video have a <code>bunny_video_id</code>?</li>
-<li>Is the current status &lt; 4 (not finished)?</li>
-<li>If both yes → backend calls Bunny's API to get the real status → updates the DB if changed</li>
+<li>Is the current status <strong>not terminal</strong> (not in READY_STATUSES {3,4,9,10} and not in FAILED_STATUSES {5,8})?</li>
+<li>If both yes → backend calls Bunny's API to get the real status → updates the DB if changed. A local status 6/7 (uploaded) is <strong>never downgraded back to 0</strong> (0 is ambiguous: &quot;created, no file&quot; vs &quot;queued for encoding after upload&quot;).</li>
 </ol>
 <p>This makes the polling <strong>self-healing</strong> — you don't need <code>POST /courses/videos/&lt;id&gt;/upload-complete/</code> or the webhook. The polling loop discovers status changes automatically.</p>
-<p><strong>Status Reference:</strong></p>
+<p><strong>Status Reference (current official scheme):</strong></p>
 <table>
 <thead>
 <tr>
@@ -735,64 +741,95 @@ JavaScript's <code>Date.now()</code> returns <strong>milliseconds</strong>. If y
 </tr>
 <tr>
 <td style="text-align:center"><code>0</code></td>
-<td>Created</td>
-<td>Bunny entry created, upload pending</td>
+<td>Queued</td>
+<td>Bunny entry created (upload pending) — or queued for encoding after upload</td>
 <td style="text-align:center">❌</td>
 </tr>
 <tr>
 <td style="text-align:center"><code>1</code></td>
-<td>Uploaded</td>
-<td>TUS upload complete, encoding queued</td>
-<td style="text-align:center">❌</td>
-</tr>
-<tr>
-<td style="text-align:center"><code>2</code></td>
 <td>Processing</td>
 <td>Bunny is processing the video</td>
 <td style="text-align:center">❌</td>
 </tr>
 <tr>
-<td style="text-align:center"><code>3</code></td>
-<td>Transcoding</td>
-<td>Bunny is transcoding to HLS</td>
+<td style="text-align:center"><code>2</code></td>
+<td>Encoding</td>
+<td>Bunny is encoding (transcoding to HLS)</td>
 <td style="text-align:center">❌</td>
 </tr>
 <tr>
-<td style="text-align:center"><strong><code>4</code></strong></td>
+<td style="text-align:center"><strong><code>3</code></strong></td>
 <td><strong>Finished</strong></td>
-<td><strong>Ready for playback</strong></td>
+<td><strong>Encoding finished — ready for playback</strong></td>
+<td style="text-align:center"><strong>✅</strong></td>
+</tr>
+<tr>
+<td style="text-align:center"><code>4</code></td>
+<td>Ready</td>
+<td>Resolution finished (first signal the video is playable)</td>
 <td style="text-align:center"><strong>✅</strong></td>
 </tr>
 <tr>
 <td style="text-align:center"><code>5</code></td>
-<td>Error</td>
+<td>Failed</td>
 <td>Encoding failed (delete and re-upload)</td>
-<td style="text-align:center">❌</td>
+<td style="text-align:center">❌ (deactivated)</td>
 </tr>
 <tr>
 <td style="text-align:center"><code>6</code></td>
-<td>Upload Failed</td>
-<td>TUS upload didn't complete properly</td>
+<td>Uploading</td>
+<td>Presigned/TUS upload started</td>
 <td style="text-align:center">❌</td>
+</tr>
+<tr>
+<td style="text-align:center"><code>7</code></td>
+<td>Uploaded</td>
+<td>TUS upload complete — backend sets this on <code>upload-complete/</code></td>
+<td style="text-align:center">❌</td>
+</tr>
+<tr>
+<td style="text-align:center"><code>8</code></td>
+<td>UploadFailed</td>
+<td>Upload failed</td>
+<td style="text-align:center">❌ (deactivated)</td>
+</tr>
+<tr>
+<td style="text-align:center"><code>9</code></td>
+<td>CaptionsGenerated</td>
+<td>AI captions generated</td>
+<td style="text-align:center">✅ (treated as ready)</td>
+</tr>
+<tr>
+<td style="text-align:center"><code>10</code></td>
+<td>Generated</td>
+<td>AI title/description generated</td>
+<td style="text-align:center">✅ (treated as ready)</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p>When status becomes <code>4</code> (Finished), the backend automatically sets <code>is_active = true</code> and the <code>thumbnail_url</code> becomes available.</p>
+<p>When status reaches a <strong>ready</strong> code (3, 4, 9, 10) the backend automatically sets <code>is_active = true</code> and <code>thumbnail_url</code> becomes available. Failed codes (5, 8) set <code>is_active = false</code>.</p>
 </blockquote>
 <hr>
 <h2 id="5-play-a-video">5. Play a Video</h2>
-<p>Returns a signed HLS playback URL (valid for 2 hours).</p>
+<p><strong>The player is Bunny's embed iframe</strong> (library 725542 uses MediaCage Basic DRM → embed-only playback). Build the iframe from the video's <code>bunny_video_id</code>:</p>
+<pre class="hljs"><code><div>https://player.mediadelivery.net/embed/725542/{guid}
+</div></code></pre>
 <p><strong>Request:</strong></p>
 <pre class="hljs"><code><div>GET /courses/videos/&lt;id&gt;/play/
 </div></code></pre>
 <p><strong>Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"playback_url"</span>: <span class="hljs-string">"https://vz-855cb49f-e03.b-cdn.net/{guid}/playlist.m3u8"</span>
+  <span class="hljs-attr">"playback_url"</span>: <span class="hljs-string">"https://vz-2fe271ec-aba.b-cdn.net/{guid}/playlist.m3u8"</span>,
+  <span class="hljs-attr">"embed_url"</span>: <span class="hljs-string">"https://player.mediadelivery.net/embed/725542/{guid}?token=…&amp;expires=…"</span>,
+  <span class="hljs-attr">"token"</span>: <span class="hljs-string">"… | null"</span>,
+  <span class="hljs-attr">"expires_at"</span>: <span class="hljs-number">1721400000</span>,
+  <span class="hljs-attr">"expires_in"</span>: <span class="hljs-number">7200</span>
 }
 </div></code></pre>
 <blockquote>
-<p><strong>Note:</strong> With MediaCage Basic DRM enabled, no token or expiry is needed. DRM handles encryption/decryption via Widevine/FairPlay. Access control is enforced server-side before the URL is returned.</p>
+<p><strong>Playback model (library 725542):</strong> MediaCage Basic DRM is enabled → playback works <strong>only through the embed player</strong>; direct HLS access and third-party players are disabled by Bunny. Access control is still enforced server-side before the URL is issued. Use <strong><code>embed_url</code></strong> for the player iframe.</p>
+<p><strong>Token expiry:</strong> when <code>BUNNY_STREAM_TOKEN_AUTH_KEY</code> is set, <code>embed_url</code> carries <code>?token=…&amp;expires=…</code> (SHA256_HEX(token_key + guid + expires)). For <strong>students</strong>, the expiry is tied to their active 6-hour viewing session — <code>expires_in = max(session_remaining + 15 min, 1 hour)</code> — so a shared link dies with the session window. Teachers/assistants/siteowner previews get a flat 2 hours (<code>expires_in: 7200</code>). If the token key is unset, <code>token</code>/<code>expires_at</code> are <code>null</code> and <code>embed_url</code> is unsigned.</p>
 </blockquote>
 <h3 id="access-rules-by-role">Access Rules by Role</h3>
 <table>
@@ -868,8 +905,13 @@ JavaScript's <code>Date.now()</code> returns <strong>milliseconds</strong>. If y
 </tr>
 <tr>
 <td>403</td>
-<td><code>&quot;You must pass the homework (ID X) before accessing this video.&quot;</code></td>
-<td>Prerequisite not met</td>
+<td><code>&quot;You must pass the quiz (ID X) before accessing this video.&quot;</code></td>
+<td>Prerequisite quiz not passed</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>&quot;You must pass the exam (ID X) before accessing this video.&quot;</code></td>
+<td>Prerequisite exam not passed</td>
 </tr>
 <tr>
 <td>403</td>
@@ -884,12 +926,15 @@ JavaScript's <code>Date.now()</code> returns <strong>milliseconds</strong>. If y
 </tbody>
 </table>
 <h3 id="watching-times">Watching Times</h3>
-<p>Each purchase has a <strong>max watching count</strong> (default: 4 per lecture). The count increments:</p>
+<p>Each purchase includes a <strong>maximum number of 6-hour viewing sessions</strong> (default: 4 per lecture).</p>
 <ul>
-<li>Once per <strong>session</strong> — if the student stops watching for &gt;5 minutes, the next play counts as a new session</li>
-<li>Across ALL videos in the same lecture (not per-video)</li>
+<li>Each &quot;Start watching&quot; click consumes <strong>1 session</strong> (<code>max_watch_count</code>, default 4).</li>
+<li>A session is a <strong>6-hour window</strong> (<code>LectureViewingSession</code>, <code>expires_at = started_at + 6h</code>) during which ALL videos in the lecture are freely accessible — page refreshes and internet cuts are fine.</li>
+<li>Sessions are counted <strong>per purchase</strong> (across all videos in the same lecture, not per-video).</li>
+<li>After the 6-hour window expires, the student must click &quot;Start watching&quot; again — consuming the next session.</li>
+<li>When all sessions are used (<code>sessions_used == max_watch_count</code>), watching is blocked (403) — the student must ask the teacher to reopen.</li>
 </ul>
-<p>Teacher can <strong>reopen</strong> access (grants 1 extra day, max 2 reopens). Reopening does NOT reset the watch count — it only extends the expiry.</p>
+<p>The teacher can <strong>reopen</strong> an expired purchase (<code>PATCH /courses/purchases/&lt;pk&gt;/reopen/</code>, max 2 times): it grants <strong>1 extra day</strong> of access AND <strong>resets <code>sessions_used</code> to 0</strong> and <strong>deletes all <code>LectureViewingSession</code> records</strong> — the student gets 4 fresh sessions.</p>
 <hr>
 <h2 id="6-updaterename-a-video">6. Update/Rename a Video</h2>
 <p><strong>Request:</strong></p>
@@ -944,7 +989,7 @@ Content-Type: application/json
 <tr>
 <td><code>bunny_status</code></td>
 <td>Integer</td>
-<td>Filter by encoding status (0-6)</td>
+<td>Filter by encoding status (0-10)</td>
 </tr>
 <tr>
 <td><code>is_active</code></td>
@@ -974,7 +1019,7 @@ Content-Type: application/json
       <span class="hljs-attr">"bunny_video_id"</span>: <span class="hljs-string">"a1b2c3d4-..."</span>,
       <span class="hljs-attr">"bunny_status"</span>: <span class="hljs-number">4</span>,
       <span class="hljs-attr">"bunny_status_display"</span>: <span class="hljs-string">"Finished"</span>,
-      <span class="hljs-attr">"thumbnail_url"</span>: <span class="hljs-string">"https://vz-855cb49f-e03.b-cdn.net/a1b2c3d4-.../thumbnail.jpg"</span>,
+      <span class="hljs-attr">"thumbnail_url"</span>: <span class="hljs-string">"https://vz-2fe271ec-aba.b-cdn.net/a1b2c3d4-.../thumbnail.jpg"</span>,
       <span class="hljs-attr">"order"</span>: <span class="hljs-number">1</span>,
       <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>,
       <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"2026-07-16T10:00:00.000000+03:00"</span>,
@@ -989,10 +1034,10 @@ Content-Type: application/json
 <pre class="hljs"><code><div>https://{cdn_hostname}/{bunny_video_id}/thumbnail.jpg
 </div></code></pre>
 <p>Example:</p>
-<pre class="hljs"><code><div>https://vz-855cb49f-e03.b-cdn.net/a1b2c3d4-e5f6-7890-abcd-ef1234567890/thumbnail.jpg
+<pre class="hljs"><code><div>https://vz-2fe271ec-aba.b-cdn.net/a1b2c3d4-e5f6-7890-abcd-ef1234567890/thumbnail.jpg
 </div></code></pre>
 <ul>
-<li>Available when <code>bunny_status &gt;= 4</code> (Finished)</li>
+<li>Available when the video is in a ready status (3, 4, 9, 10)</li>
 <li>Returns <code>null</code> before encoding completes</li>
 <li>Cannot be set manually — Bunny generates it from the video</li>
 </ul>
@@ -1033,9 +1078,9 @@ Content-Type: application/json
 <td>Retry with exponential backoff (3 retries, 1s/2s/4s delays)</td>
 </tr>
 <tr>
-<td><strong>create-upload returns 409 (status 1,2,3)</strong></td>
+<td><strong>create-upload returns 409 (status 1,2,6,7)</strong></td>
 <td>Upload/encoding already in progress</td>
-<td>Wait for encoding to finish. The second user will see the first user's upload when the video reaches status=4.</td>
+<td>Wait for encoding to finish. The second user will see the first user's upload when the video reaches a ready status (3/4).</td>
 </tr>
 <tr>
 <td><strong>create-upload returns 409 (status 0)</strong></td>
@@ -1049,7 +1094,7 @@ Content-Type: application/json
 </tr>
 <tr>
 <td><strong>create-upload returns 400 &quot;finalized&quot;</strong></td>
-<td>Video is already encoded (status=4)</td>
+<td>Video is already in a ready status (3/4)</td>
 <td>Delete the video record and create a new one to upload a replacement.</td>
 </tr>
 <tr>
@@ -1070,7 +1115,7 @@ Content-Type: application/json
 <tr>
 <td><strong>play returns 404</strong></td>
 <td>Video not active or not yet encoded</td>
-<td>Wait for status=4 (polling auto-detects it), then retry</td>
+<td>Wait for a ready status (3/4 — polling auto-detects it), then retry</td>
 </tr>
 <tr>
 <td><strong>Webhook never fires</strong></td>
@@ -1081,6 +1126,11 @@ Content-Type: application/json
 <td><strong>Encoding fails (status=5)</strong></td>
 <td>Bunny couldn't encode the video</td>
 <td>Delete and re-upload. Ensure video is in a supported format (MP4, MOV, AVI, MKV)</td>
+</tr>
+<tr>
+<td><strong>Upload fails (status=8)</strong></td>
+<td>TUS upload didn't complete properly</td>
+<td>Delete and re-upload, or retry the TUS upload</td>
 </tr>
 <tr>
 <td><strong>TUS upload gets 401</strong></td>
@@ -1094,8 +1144,8 @@ Content-Type: application/json
 <pre class="hljs"><code><div>1. CREATE video record     → POST /courses/videos/                   → {id, bunny_video_id: null}
 2. GET upload credentials  → POST /courses/videos/&lt;id&gt;/create-upload/ → {bunny_video_id, signature, expiration_time}
 3. UPLOAD file             → tus-js-client → https://video.bunnycdn.com/tusupload
-4. POLL for encoding (self-healing) → GET /courses/videos/&lt;id&gt;/ (every 5s) → {bunny_status: 0→1→2→3→4, is_active: true}
-5. PLAY video              → GET /courses/videos/&lt;id&gt;/play/           → {playback_url}
+4. POLL for encoding (self-healing) → GET /courses/videos/&lt;id&gt;/ (every 5s) → {bunny_status: 6/7 → 0 → 1 → 2 → 3/4, is_active: true}
+5. PLAY video              → embed iframe https://player.mediadelivery.net/embed/725542/{guid} (DRM library: embed-only playback)
 6. RENAME video (optional) → PATCH /courses/videos/&lt;id&gt;/              → updated video object
 7. DELETE video (optional) → DELETE /courses/videos/&lt;id&gt;/             → 204 No Content
 
@@ -1208,7 +1258,7 @@ Content-Type: application/json
 <td>Track watch progress</td>
 <td><code>POST</code></td>
 <td><code>/courses/progress/update/</code></td>
-<td>Body: <code>{video, progress_seconds, duration_seconds}</code></td>
+<td>Body: <code>{video, progress_seconds, cumulative_watch_seconds, duration_seconds}</code> — <code>cumulative_watch_seconds</code> sent on milestones (25/50/75/90%)</td>
 </tr>
 <tr>
 <td>Get watch progress</td>
@@ -1239,7 +1289,7 @@ Content-Type: application/json
 <td>Bunny encoding callback</td>
 <td><code>POST</code></td>
 <td><code>/webhooks/bunny-encoded/</code></td>
-<td>Bunny calls this. HMAC-SHA256 verified.</td>
+<td>Bunny calls this. <strong>v1 signature</strong>: headers <code>X-BunnyStream-Signature-Version: v1</code> + <code>X-BunnyStream-Signature-Algorithm: hmac-sha256</code> + <code>X-BunnyStream-Signature</code> = lowercase hex HMAC-SHA256 of the <strong>raw body</strong> with the library's <strong>Read-Only API key</strong> (constant-time compare). Legacy <code>X-Bunny-Signature</code> (full API key) accepted as fallback.</td>
 </tr>
 </tbody>
 </table>

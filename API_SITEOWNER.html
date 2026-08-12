@@ -435,7 +435,8 @@ code {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
       <span class="hljs-attr">"profile_picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
-      <span class="hljs-attr">"subject_name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"subject_name"</span>: <span class="hljs-string">"String — Primary subject name"</span>,
+      <span class="hljs-attr">"subject_names"</span>: <span class="hljs-string">"Array[String] — All subject names"</span>,
       <span class="hljs-attr">"grade_names"</span>: <span class="hljs-string">"Array[String]"</span>,
       <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>,
   <span class="hljs-attr">"can_access_course"</span>: <span class="hljs-string">"Boolean"</span>,
@@ -446,7 +447,7 @@ code {
 }
 </div></code></pre>
 <blockquote>
-<p><strong>List view is lightweight.</strong> To get full teacher details (phone, gmail, gender, profile_picture, biography, facebook, subject_detail with nested grades/divisions/school_types, video_security, bunny_bunny_collection_id), use <code>GET /accounts/teachers/&lt;id&gt;/</code>.</p>
+<p><strong>List view is lightweight.</strong> To get full teacher details (phone, gmail, gender, profile_picture, biography, facebook, subjects_detail, grade_ids, video_security, bunny_collection_id), use <code>GET /accounts/teachers/&lt;id&gt;/</code>.</p>
 </blockquote>
 <hr>
 <h3 id="get-accountsteachersid"><code>GET /accounts/teachers/&lt;id&gt;/</code></h3>
@@ -464,19 +465,24 @@ code {
   <span class="hljs-attr">"profile_picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
   <span class="hljs-attr">"biography"</span>: <span class="hljs-string">"String | null"</span>,
   <span class="hljs-attr">"facebook"</span>: <span class="hljs-string">"String | null"</span>,
+  <span class="hljs-attr">"subject_id"</span>: <span class="hljs-string">"Integer | null — Primary subject ID"</span>,
+  <span class="hljs-attr">"subject_ids"</span>: <span class="hljs-string">"Array[Integer] — All subject IDs"</span>,
   <span class="hljs-attr">"subject_detail"</span>: {
     <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
-    <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
-    <span class="hljs-attr">"grade_ids"</span>: <span class="hljs-string">"Array[Integer]"</span>,
-    <span class="hljs-attr">"grades_detail"</span>: [{<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>}]
+    <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>
   },
+  <span class="hljs-attr">"subjects_detail"</span>: [
+    {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>}
+  ],
+  <span class="hljs-attr">"grade_ids"</span>: <span class="hljs-string">"Array[Integer]"</span>,
   <span class="hljs-attr">"grades_detail"</span>: [{<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>}],
+  <span class="hljs-attr">"video_security_id"</span>: <span class="hljs-string">"Integer | null"</span>,
   <span class="hljs-attr">"video_security_detail"</span>: {
     <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
     <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
     <span class="hljs-attr">"price_per_student"</span>: <span class="hljs-string">"String (Decimal)"</span>
   },
-  <span class="hljs-attr">"bunny_bunny_collection_id"</span>: <span class="hljs-string">"String | null — Bunny Stream collection GUID assigned to this teacher"</span>,
+  <span class="hljs-attr">"bunny_collection_id"</span>: <span class="hljs-string">"String | null — Bunny Stream collection GUID assigned to this teacher"</span>,
   <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>,
   <span class="hljs-attr">"can_access_course"</span>: <span class="hljs-string">"Boolean"</span>,
   <span class="hljs-attr">"courses_count"</span>: <span class="hljs-string">"Integer"</span>,
@@ -502,12 +508,12 @@ code {
   <span class="hljs-attr">"biography"</span>: <span class="hljs-string">"String (Optional)"</span>,
   <span class="hljs-attr">"facebook"</span>: <span class="hljs-string">"String (Optional)"</span>,
   <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean (Optional) — Default: true"</span>,
-  <span class="hljs-attr">"subject"</span>: <span class="hljs-string">"Integer (Required) — Subject ID"</span>,
+  <span class="hljs-attr">"subjects"</span>: <span class="hljs-string">"Array[Integer] (Required) — Subject IDs (a teacher can teach multiple subjects)"</span>,
   <span class="hljs-attr">"grades"</span>: <span class="hljs-string">"Array[Integer] (Required) — Grade IDs"</span>,
   <span class="hljs-attr">"video_security"</span>: <span class="hljs-string">"Integer (Optional) — VideoSecurity ID"</span>
 }
 </div></code></pre>
-<p><strong>Success Response — 201 Created:</strong> Returns the full teacher profile (same structure as GET detail above, including <code>bunny_bunny_collection_id</code> which will be null until assigned).</p>
+<p><strong>Success Response — 201 Created:</strong> Returns the full teacher profile (same structure as GET detail above, including <code>bunny_collection_id</code> which will be null until assigned).</p>
 <p><strong>Error Responses:</strong></p>
 <table>
 <thead>
@@ -535,6 +541,11 @@ code {
 </tr>
 <tr>
 <td><code>400</code></td>
+<td>Grade not covered by any subject</td>
+<td><code>{&quot;grades&quot;: [&quot;No selected subject is available for grade ...&quot;]}</code></td>
+</tr>
+<tr>
+<td><code>400</code></td>
 <td>Weak password</td>
 <td><code>{&quot;password&quot;: [&quot;Password validation error&quot;]}</code> — Django validators: too common, entirely numeric, too similar to username</td>
 </tr>
@@ -550,8 +561,8 @@ code {
 <li>Username and email (gmail) must be globally unique across ALL user types.</li>
 <li>Phone numbers must be valid Egyptian numbers (010, 011, 012, or 015 prefix).</li>
 <li>A User account and TeacherProfile are created atomically in a transaction.</li>
-<li><code>subject</code> is a single Subject ID.</li>
-<li><code>grades</code> must be a subset of <code>subject</code>'s available grades. For example, if a subject is only assigned to &quot;3rd Secondary&quot;, the teacher cannot be assigned &quot;1st Secondary&quot;.</li>
+<li><code>subjects</code> is an array of Subject IDs; a teacher can teach many subjects.</li>
+<li><code>grades</code> must be a subset of the grades covered by the selected <code>subjects</code>. For example, if a subject is only assigned to &quot;3rd Secondary&quot;, the teacher cannot be assigned &quot;1st Secondary&quot; unless another selected subject covers it.</li>
 </ul>
 <hr>
 <h3 id="patch-accountsteachersid"><code>PATCH /accounts/teachers/&lt;id&gt;/</code></h3>
@@ -559,10 +570,10 @@ code {
 <p><strong>Content-Type:</strong> <code>multipart/form-data</code></p>
 <p><strong>Request Body:</strong> Same as POST body (all fields optional for PATCH). Additionally:</p>
 <ul>
-<li><code>bunny_bunny_collection_id</code> can be set directly here, or use the dedicated <code>teacher update (set bunny_bunny_collection_id)</code> endpoint below.</li>
+<li><code>bunny_collection_id</code> can be set directly here, or use the dedicated create-collection endpoint below.</li>
 <li><code>password</code> can be set to reset the teacher's password directly (optional). The teacher can also use the forgot-password flow themselves.</li>
 </ul>
-<p><strong>Success Response — 200 OK:</strong> Returns the full teacher profile (same structure as GET detail above, including <code>bunny_bunny_collection_id</code>).</p>
+<p><strong>Success Response — 200 OK:</strong> Returns the full teacher profile (same structure as GET detail above, including <code>bunny_collection_id</code>).</p>
 <p><strong>Error Responses:</strong></p>
 <table>
 <thead>
@@ -592,15 +603,15 @@ code {
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>If a grade is <strong>removed</strong> from the teacher's profile, all courses for that teacher + grade will be set to <code>is_active = False</code>. The courses become hidden from both the teacher and enrolled students.</li>
-<li>If the teacher's <strong>subject</strong> is changed, <strong>all</strong> active courses for that teacher will be set to <code>is_active = False</code>. The existing grades must also be valid for the new subject — adjust them in the same request if needed.</li>
+<li>If a grade is <strong>removed</strong> from the teacher's profile, all courses for that teacher + grade are set to <code>is_active = False</code>. The courses become hidden from both the teacher and enrolled students.</li>
+<li>If the teacher's <strong>subjects</strong> are changed (added/removed/replaced), <strong>all</strong> active courses for that teacher are set to <code>is_active = False</code>. The selected grades must also be covered by the new subjects — adjust them in the same request if needed.</li>
 </ul>
 <hr>
 <h3 id="teacher-collection-management">Teacher Collection Management</h3>
 <p>Teachers must have a <strong>Bunny Stream collection</strong> assigned before they can upload videos. Create a collection manually in your <a href="https://dash.bunny.net/stream">Bunny Stream dashboard</a> → Collections → Create Collection, then assign it via the API.</p>
-<p><strong>The response for teacher list/detail views now includes <code>bunny_bunny_collection_id</code>.</strong></p>
-<h4 id="patch-accountsteachersid-set-bunnybunnycollectionid-directly"><code>PATCH /accounts/teachers/&lt;id&gt;/ (set bunny_bunny_collection_id directly)</code></h4>
-<p><strong>Note:</strong> Collection assignment is done directly via <code>PATCH /accounts/teachers/&lt;id&gt;/</code> — set <code>bunny_bunny_collection_id</code> in the update body. The dedicated <code>teacher update (set bunny_bunny_collection_id)/</code> endpoint has been removed.</p>
+<p><strong>The response for teacher list/detail views includes <code>bunny_collection_id</code>.</strong></p>
+<h4 id="patch-accountsteachersid-set-bunnycollectionid-directly"><code>PATCH /accounts/teachers/&lt;id&gt;/ (set bunny_collection_id directly)</code></h4>
+<p><strong>Note:</strong> Collection assignment is done directly via <code>PATCH /accounts/teachers/&lt;id&gt;/</code> — set <code>bunny_collection_id</code> in the update body.</p>
 <p><strong>Authentication:</strong> SiteOwner, Teacher, Assistant</p>
 <p><strong>Content-Type:</strong> <code>application/json</code></p>
 <p><strong>Request Body:</strong></p>
@@ -610,7 +621,7 @@ code {
 </div></code></pre>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"bunny_bunny_collection_id"</span>: <span class="hljs-string">"String — The assigned collection GUID"</span>,
+  <span class="hljs-attr">"bunny_collection_id"</span>: <span class="hljs-string">"String — The assigned collection GUID"</span>,
   <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Collection assigned to teacher."</span>
 }
 </div></code></pre>
@@ -647,12 +658,11 @@ code {
 </div></code></pre>
 <p><strong>Success Response — 201 Created:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"bunny_bunny_collection_id"</span>: <span class="hljs-string">"String — The newly created collection GUID"</span>,
+  <span class="hljs-attr">"bunny_collection_id"</span>: <span class="hljs-string">"String — The newly created collection GUID"</span>,
   <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String — The collection name"</span>,
   <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Collection created and assigned to teacher."</span>
 }
 </div></code></pre>
-<p><strong>Note:</strong> To assign an existing collection GUID, use <code>PATCH /accounts/teachers/&lt;id&gt;/</code> with <code>bunny_bunny_collection_id</code> in the body. The dedicated <code>teacher update (set bunny_bunny_collection_id)/</code> endpoint has been removed.</p>
 <hr>
 <h2 id="2-student-management">2. Student Management</h2>
 <h3 id="get-accountsstudents">GET /accounts/students/</h3>
@@ -886,6 +896,7 @@ code {
   <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String (Required)"</span>,
   <span class="hljs-attr">"teacher"</span>: <span class="hljs-string">"Integer (Required) — Teacher ID"</span>,
   <span class="hljs-attr">"grade"</span>: <span class="hljs-string">"Integer (Required) — Grade ID"</span>,
+  <span class="hljs-attr">"subject"</span>: <span class="hljs-string">"Integer (Required) — Subject ID"</span>,
   <span class="hljs-attr">"description"</span>: <span class="hljs-string">"String (Optional)"</span>,
   <span class="hljs-attr">"cover_picture"</span>: <span class="hljs-string">"File (Optional) — image/jpeg|image/png|image/webp"</span>,
   <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean (Optional) — Default: true"</span>
@@ -933,13 +944,23 @@ code {
 </tr>
 <tr>
 <td><code>400</code></td>
+<td>Teacher doesn't teach subject</td>
+<td><code>{&quot;subject&quot;: [&quot;Teacher X does not teach subject Y.&quot;]}</code></td>
+</tr>
+<tr>
+<td><code>400</code></td>
 <td>Subject not available for grade</td>
-<td><code>{&quot;grade&quot;: [&quot;Subject X is not available for grade Y.&quot;]}</code></td>
+<td><code>{&quot;subject&quot;: [&quot;Subject X is not available for grade Y.&quot;]}</code></td>
 </tr>
 <tr>
 <td><code>400</code></td>
 <td>Duplicate course</td>
 <td><code>{&quot;non_field_errors&quot;: [&quot;A course with this Teacher, Grade, and Name already exists.&quot;]}</code></td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>Duplicate active course for teacher+grade+subject</td>
+<td><code>{&quot;non_field_errors&quot;: [&quot;...&quot; ]}</code></td>
 </tr>
 <tr>
 <td><code>403</code></td>
@@ -950,16 +971,16 @@ code {
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>The teacher must teach the selected grade.</li>
-<li>Subject is derived automatically from <code>teacher.subject</code> — it is NOT sent in the request.</li>
-<li>A teacher cannot have duplicate courses for the same (grade, name) combination.</li>
-<li>Teacher, grade, and name cannot be changed after course creation.</li>
+<li>The teacher must teach the selected grade <strong>and subject</strong>.</li>
+<li><code>subject</code> is <strong>required</strong> — it is NOT auto-derived from the teacher.</li>
+<li>A teacher cannot have duplicate courses for the same (grade, name) combination, and can only have <strong>one active course</strong> per (teacher, grade, subject) combination.</li>
+<li>Teacher and grade cannot be changed after course creation.</li>
 </ul>
 <hr>
 <h3 id="patch-coursesid"><code>PATCH /courses/&lt;id&gt;/</code></h3>
 <p><strong>Authentication:</strong> SiteOwner</p>
 <p><strong>Content-Type:</strong> <code>multipart/form-data</code></p>
-<p><strong>Request Body:</strong> Same as POST (all fields optional for PATCH).</p>
+<p><strong>Request Body:</strong> Same as POST (all fields optional for PATCH, including <code>subject</code>).</p>
 <p><strong>Error Responses:</strong></p>
 <table>
 <thead>
@@ -984,8 +1005,7 @@ code {
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>Teacher and grade cannot be changed after course creation.</li>
-<li>Subject is derived from the teacher and updates automatically if the teacher's subject changes.</li>
+<li>Teacher and grade cannot be changed after course creation. <code>name</code>, <code>subject</code>, <code>description</code>, <code>cover_picture</code>, and <code>is_active</code> are editable.</li>
 </ul>
 <hr>
 <h3 id="delete-coursesid"><code>DELETE /courses/&lt;id&gt;/</code></h3>
@@ -1072,7 +1092,7 @@ code {
   <span class="hljs-attr">"course"</span>: <span class="hljs-string">"Integer (Required) — Course ID"</span>,
   <span class="hljs-attr">"value"</span>: <span class="hljs-string">"Decimal (Required) — Amount in EGP (1.00 - 1000.00)"</span>,
   <span class="hljs-attr">"count"</span>: <span class="hljs-string">"Integer (Optional, default: 1) — Number of codes to generate (1-1000)"</span>,
-  <span class="hljs-attr">"notes"</span>: <span class="hljs-string">"String (Optional) — Notes for this batch (e.g. 'Batch for Center X')"</span>
+  <span class="hljs-attr">"notes"</span>: <span class="hljs-string">"String (Required) — Description for this batch (e.g. 'Batch for Center X')"</span>
 }
 </div></code></pre>
 <p><strong>Success Response — 201 Created:</strong></p>
@@ -1318,15 +1338,14 @@ code {
   ]
 }
 
-**New query param:** `?batch=&lt;uuid&gt;` to filter by batch ID.
-Use `GET /codes/export/?batch=&lt;uuid&gt;` to download codes as an Excel sheet.
+**Filter by batch:** `?batch_id=&lt;uuid&gt;` filters the codes list. Use `?batch=&lt;uuid&gt;` on `GET /codes/export/` to download one batch as an Excel sheet.
 Use `GET /codes/export/` (no params) to export ALL visible codes as Excel.
 Use `GET /codes/summary/?course=X` to get aggregate stats for a course.
 Use `GET /codes/history/` for a unified code audit log (redemptions + blacklists).
 </div></code></pre>
 <hr>
 <h3 id="get-paymentscodesanalytics">GET /payments/codes/analytics/</h3>
-<p><strong>Description:</strong> Aggregate analytics for the codes dashboard. Returns counts and financial breakdowns including Teacher's Cut and SiteOwner's Cut.</p>
+<p><strong>Description:</strong> Aggregate analytics for the codes dashboard.</p>
 <p><strong>Authentication:</strong> SiteOwner, Teacher, Assistant</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
@@ -1337,12 +1356,12 @@ Use `GET /codes/history/` for a unified code audit log (redemptions + blacklists
   <span class="hljs-attr">"used_count"</span>: <span class="hljs-number">1800</span>,
   <span class="hljs-attr">"used_value"</span>: <span class="hljs-string">"90000.00"</span>,
   <span class="hljs-attr">"blacklisted_count"</span>: <span class="hljs-number">200</span>,
-  <span class="hljs-attr">"blacklisted_value"</span>: <span class="hljs-string">"10000.00"</span>,
-  <span class="hljs-attr">"teachers_cut"</span>: <span class="hljs-string">"36000.00"</span>,
-  <span class="hljs-attr">"siteowner_cut"</span>: <span class="hljs-string">"54000.00"</span>
+  <span class="hljs-attr">"blacklisted_value"</span>: <span class="hljs-string">"10000.00"</span>
 }
 </div></code></pre>
-<p><strong>Revenue Split Calculation:</strong> The <code>video_security.price_per_student</code> is the <strong>platform fee</strong> deducted from each code's value. The remainder goes to the teacher. Example: Code value = 100 EGP, Platform fee = 20 EGP → Teacher cut = 80 EGP, SiteOwner cut = 20 EGP. Default fee is 0 EGP when no video security is assigned.</p>
+<blockquote>
+<p><strong>Note:</strong> Revenue splits (Teacher's Cut / SiteOwner's Cut) were removed from this endpoint. It returns the 8 fields above only.</p>
+</blockquote>
 <hr>
 <h3 id="get-paymentscodesbatches">GET /payments/codes/batches/</h3>
 <p><strong>Description:</strong> List code batches grouped by <code>batch_id</code>. Paginated. Each row shows batch name, course, teacher, code counts per status, and code value.</p>
@@ -1645,47 +1664,349 @@ Use `GET /codes/history/` for a unified code audit log (redemptions + blacklists
 <pre class="hljs"><code><div>
 ---
 
-## 7. SiteOwner Dashboard
+## 7. Cut Invoices
 
-### GET /dashboards/site-owner/
+Manual, invoice-based platform-cut system. The siteowner decides the cut per lecture on each invoice; the system computes what the teacher owes for lecture purchases in the chosen period.
 
-**Description:** Returns comprehensive dashboard statistics for site owners. Aggregates system-wide metrics including user counts, time-based metrics, and detailed breakdowns.
+**Rules:**
 
-**Authentication:** SiteOwner, Teacher, Assistant
+- `lectures_count` is a **snapshot** at creation — editing the cut or discount later recomputes `total_owed` from the snapshot, it never re-counts.
+- **Math:** `total_owed = max(0, (cut_per_lecture × lectures_count) − discount)`; `gross_total = cut_per_lecture × lectures_count` (read-only, always exposed).
+- **Discount** cannot be negative and cannot exceed the gross total (400 otherwise).
+- **Overlap prevention:** an unpaid/paid invoice blocks a new invoice for the same teacher whose period intersects it. Cancelled invoices don't block (a period can be re-invoiced after cancellation). Adjacent periods are allowed.
+- **Paid lock:** `cut_per_lecture` and `discount` cannot be edited once `status='paid'` (revert to `unpaid` first).
+- Teacher and period are immutable after creation — cancel and recreate instead.
+- `DELETE` soft-cancels (status → `cancelled`, clears `paid_at` and `paid_note`).
+
+### GET /payments/cuts/overview/
+
+**Description:** Per-teacher summary: total lectures, lectures purchased, outstanding/paid invoice totals, plus a per-course breakdown (course, grade, lectures, purchases, purchase revenue).
+
+**Authentication:** SiteOwner, Teacher, Assistant — teachers/assistants are **always scoped to their own teacher's data** (`?teacher=` and `?search=` are ignored for them; the response contains exactly their teacher's row).
+
+**Query Parameters:**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `teacher` | Integer | Optional — filter to one teacher |
+| `search` | String | Optional — teacher name, case-insensitive partial match |
+| `start` | String | Optional — period start (YYYY-MM-DD); must be paired with `end` |
+| `end` | String | Optional — period end (YYYY-MM-DD); must be paired with `start` |
 
 **Success Response — 200 OK:**
 
 ```json
-{
-  &quot;total_students&quot;: &quot;integer - Total number of student accounts&quot;,
-  &quot;total_teachers&quot;: &quot;integer - Total number of teacher accounts&quot;,
-  &quot;total_assistants&quot;: &quot;integer - Total number of assistant accounts&quot;,
-  &quot;new_users_this_month&quot;: &quot;integer - New users registered this month&quot;,
-  &quot;new_students_this_month&quot;: &quot;integer - New students registered this month&quot;,
-  &quot;new_teachers_this_month&quot;: &quot;integer - New teachers created this month&quot;,
-  &quot;students_by_status&quot;: {
-    &quot;verified&quot;: &quot;integer - Count of verified students&quot;,
-    &quot;pending&quot;: &quot;integer - Count of pending students&quot;,
-    &quot;declined&quot;: &quot;integer - Count of declined students&quot;,
-    &quot;suspended_temporary&quot;: &quot;integer - Count of temporarily suspended students&quot;,
-    &quot;suspended_permanent&quot;: &quot;integer - Count of permanently suspended students&quot;
-  },
-  &quot;teachers_active_count&quot;: &quot;integer - Number of active teachers&quot;,
-  &quot;teachers_inactive_count&quot;: &quot;integer - Number of inactive teachers&quot;,
-  &quot;teachers_by_grade_subject&quot;: [
+[
+  {
+    &quot;teacher_id&quot;: 5,
+    &quot;teacher_name&quot;: &quot;Dr Hany Hassanin&quot;,
+    &quot;profile_picture&quot;: &quot;https://.../media/profile_pictures/drhany.jpg | null&quot;,
+    &quot;total_lectures&quot;: 42,
+    &quot;purchased_count&quot;: 320,
+    &quot;outstanding_total&quot;: &quot;6400.00&quot;,
+    &quot;paid_total&quot;: &quot;1200.00&quot;,
+    &quot;courses&quot;: [
+      {
+        &quot;course_id&quot;: 28,
+        &quot;course_name&quot;: &quot;Chemistry 3rd Secondary&quot;,
+        &quot;grade_name&quot;: &quot;3rd Secondary&quot;,
+        &quot;total_lectures&quot;: 24,
+        &quot;purchased_count&quot;: 210,
+        &quot;purchased_revenue&quot;: &quot;8400.00&quot;
+      }
+    ]
+  }
+]
+</div></code></pre>
+<blockquote>
+<p><strong>Detail mode:</strong> calling <code>GET /payments/cuts/overview/?teacher=&lt;id&gt;</code> returns a single row that additionally embeds the teacher's per-lecture breakdown:</p>
+</blockquote>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"teacher_id"</span>: <span class="hljs-number">5</span>,
+  <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany Hassanin"</span>,
+  <span class="hljs-attr">"profile_picture"</span>: <span class="hljs-string">"..."</span>,
+  <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-number">42</span>,
+  <span class="hljs-attr">"purchased_count"</span>: <span class="hljs-number">320</span>,
+  <span class="hljs-attr">"outstanding_total"</span>: <span class="hljs-string">"6400.00"</span>,
+  <span class="hljs-attr">"paid_total"</span>: <span class="hljs-string">"1200.00"</span>,
+  <span class="hljs-attr">"courses"</span>: [],
+  <span class="hljs-attr">"lectures_count"</span>: <span class="hljs-number">42</span>,
+  <span class="hljs-attr">"lectures"</span>: [
     {
-      &quot;grade&quot;: &quot;string - Grade name&quot;,
-      &quot;subject&quot;: &quot;string - Subject name&quot;,
-      &quot;count&quot;: &quot;integer - Number of teachers for this grade/subject&quot;
+      <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-number">10</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
+      <span class="hljs-attr">"topic_id"</span>: <span class="hljs-number">1</span>,
+      <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"Unit 1: Chemical Reactions"</span>,
+      <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">28</span>,
+      <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+      <span class="hljs-attr">"grade_name"</span>: <span class="hljs-string">"3rd Secondary"</span>,
+      <span class="hljs-attr">"price"</span>: <span class="hljs-string">"50.00"</span>,
+      <span class="hljs-attr">"final_price"</span>: <span class="hljs-string">"40.00"</span>,
+      <span class="hljs-attr">"purchased_count"</span>: <span class="hljs-number">25</span>,
+      <span class="hljs-attr">"purchased_revenue"</span>: <span class="hljs-string">"1000.00"</span>
+    }
+  ]
+}
+</div></code></pre>
+<p><code>purchased_count</code>/<code>purchased_revenue</code> respect the <code>start</code>/<code>end</code> range when provided.</p>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>Only one of <code>start</code>/<code>end</code> provided, or <code>start</code> after <code>end</code>, or invalid date format</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>?teacher=</code> ID not found</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-paymentscutslectures">GET /payments/cuts/lectures/</h3>
+<p><strong>Description:</strong> Itemized purchased-lecture records for a teacher (optional range / course) — used to verify an invoice before creation.</p>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Query Parameters:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>teacher</code></td>
+<td>Integer</td>
+<td><strong>Required</strong> — Teacher ID</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>String</td>
+<td>Optional — student name (en/ar), student code, lecture name, or course name (case-insensitive partial)</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>String</td>
+<td>Optional — period start (YYYY-MM-DD)</td>
+</tr>
+<tr>
+<td><code>end</code></td>
+<td>String</td>
+<td>Optional — period end (YYYY-MM-DD)</td>
+</tr>
+<tr>
+<td><code>course</code></td>
+<td>Integer</td>
+<td>Optional — filter by course ID</td>
+</tr>
+<tr>
+<td><code>page</code> / <code>page_size</code></td>
+<td>Integer</td>
+<td>Pagination (50/page, max 200)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Success Response — 200 OK (paginated):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-number">2</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-number">101</span>,
+      <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Ahmed Ali"</span>,
+      <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"1234567"</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
+      <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+      <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"40.00"</span>,
+      <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"2026-08-05T09:00:00Z"</span>
+    }
+  ]
+}
+</div></code></pre>
+<h3 id="get-paymentscutsinvoices">GET /payments/cuts/invoices/</h3>
+<p><strong>Description:</strong> List cut invoices.</p>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Query Parameters:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>teacher</code></td>
+<td>Integer</td>
+<td>Filter by teacher ID</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>String</td>
+<td>Filter: <code>unpaid</code>, <code>paid</code>, <code>cancelled</code></td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>String</td>
+<td>Teacher name or invoice note (case-insensitive partial)</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>String</td>
+<td>Invoices starting on/after this date (YYYY-MM-DD)</td>
+</tr>
+<tr>
+<td><code>end</code></td>
+<td>String</td>
+<td>Invoices ending on/before this date (YYYY-MM-DD)</td>
+</tr>
+<tr>
+<td><code>page</code> / <code>page_size</code></td>
+<td>Integer</td>
+<td>Pagination (50/page)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Success Response — 200 OK (paginated):</strong> <code>CutInvoice</code> objects (same shape as POST response below).</p>
+<h3 id="post-paymentscutsinvoices">POST /payments/cuts/invoices/</h3>
+<p><strong>Description:</strong> Create an invoice. The backend counts the teacher's lecture purchases in the period and computes the total.</p>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Content-Type:</strong> <code>application/json</code></p>
+<p><strong>Request Body:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"teacher"</span>: <span class="hljs-number">5</span>,
+  <span class="hljs-attr">"start_date"</span>: <span class="hljs-string">"2026-08-01"</span>,
+  <span class="hljs-attr">"end_date"</span>: <span class="hljs-string">"2026-08-31"</span>,
+  <span class="hljs-attr">"cut_per_lecture"</span>: <span class="hljs-string">"20.00"</span>,
+  <span class="hljs-attr">"discount"</span>: <span class="hljs-string">"10.00"</span>,
+  <span class="hljs-attr">"note"</span>: <span class="hljs-string">"August cut"</span>
+}
+</div></code></pre>
+<p><strong>Success Response — 201 Created:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"id"</span>: <span class="hljs-number">12</span>,
+  <span class="hljs-attr">"teacher"</span>: <span class="hljs-number">5</span>,
+  <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany Hassanin"</span>,
+  <span class="hljs-attr">"start_date"</span>: <span class="hljs-string">"2026-08-01"</span>,
+  <span class="hljs-attr">"end_date"</span>: <span class="hljs-string">"2026-08-31"</span>,
+  <span class="hljs-attr">"lectures_count"</span>: <span class="hljs-number">320</span>,
+  <span class="hljs-attr">"cut_per_lecture"</span>: <span class="hljs-string">"20.00"</span>,
+  <span class="hljs-attr">"discount"</span>: <span class="hljs-string">"10.00"</span>,
+  <span class="hljs-attr">"gross_total"</span>: <span class="hljs-string">"6400.00"</span>,
+  <span class="hljs-attr">"total_owed"</span>: <span class="hljs-string">"6390.00"</span>,
+  <span class="hljs-attr">"status"</span>: <span class="hljs-string">"unpaid"</span>,
+  <span class="hljs-attr">"note"</span>: <span class="hljs-string">"August cut"</span>,
+  <span class="hljs-attr">"paid_note"</span>: <span class="hljs-string">""</span>,
+  <span class="hljs-attr">"paid_at"</span>: <span class="hljs-literal">null</span>,
+  <span class="hljs-attr">"created_by"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"2026-08-08T10:00:00Z"</span>,
+  <span class="hljs-attr">"updated_at"</span>: <span class="hljs-string">"2026-08-08T10:00:00Z"</span>
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>start_date</code> after <code>end_date</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td>Negative <code>cut_per_lecture</code> or negative <code>discount</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>discount</code> exceeds the gross total (<code>cut_per_lecture × lectures_count</code>)</td>
+</tr>
+<tr>
+<td>400</td>
+<td>Unknown <code>teacher</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><strong>Overlapping period</strong> — <code>{&quot;detail&quot;: &quot;An invoice already exists for this teacher in an overlapping period. Adjust the dates or cancel the existing invoice first.&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-paymentscutsinvoicespk">GET /payments/cuts/invoices/<pk>/</h3>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Success Response — 200 OK:</strong> Single <code>CutInvoice</code> object (same shape as POST response).</p>
+<h3 id="patch-paymentscutsinvoicespk">PATCH /payments/cuts/invoices/<pk>/</h3>
+<p><strong>Description:</strong> Edit the invoice. <code>cut_per_lecture</code>, <code>discount</code>, <code>note</code>, <code>paid_note</code>, and <code>status</code> are editable.</p>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Request Body (any subset):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"cut_per_lecture"</span>: <span class="hljs-string">"25.00"</span>,
+  <span class="hljs-attr">"discount"</span>: <span class="hljs-string">"5.00"</span>,
+  <span class="hljs-attr">"status"</span>: <span class="hljs-string">"paid"</span>,
+  <span class="hljs-attr">"paid_note"</span>: <span class="hljs-string">"Cash received on site"</span>
+}
+</div></code></pre>
+<p><strong>Rules:</strong></p>
+<ul>
+<li><code>cut_per_lecture</code> / <code>discount</code> → <code>total_owed</code> recomputed from the <strong>existing</strong> <code>lectures_count</code> snapshot: <code>max(0, (cut × count) − discount)</code>. Blocked with <code>400</code> when <code>status='paid'</code> (&quot;Mark the invoice as unpaid before editing the cut or discount.&quot;). <code>discount</code> may not exceed the gross total (400).</li>
+<li><code>status: &quot;paid&quot;</code> → sets <code>paid_at</code> and saves <code>paid_note</code> (from the same request). <code>status: &quot;unpaid&quot;</code> / <code>&quot;cancelled&quot;</code> → clears <code>paid_at</code> <strong>and</strong> <code>paid_note</code>.</li>
+<li><code>teacher</code>, <code>start_date</code>, <code>end_date</code> → <strong>immutable</strong>; sending them returns <code>400</code>.</li>
+<li><code>gross_total</code> is read-only — always computed, never accepted.</li>
+</ul>
+<p><strong>Success Response — 200 OK:</strong> Updated <code>CutInvoice</code>.</p>
+<h3 id="delete-paymentscutsinvoicespk">DELETE /payments/cuts/invoices/<pk>/</h3>
+<p><strong>Description:</strong> Soft-cancel the invoice (status → <code>cancelled</code>, <code>paid_at</code> cleared). The row is kept for history.</p>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"detail"</span>: <span class="hljs-string">"Invoice 12 for Dr Hany Hassanin cancelled."</span>
+}
+</div></code></pre>
+<hr>
+<h2 id="8-siteowner-dashboard">8. SiteOwner Dashboard</h2>
+<h3 id="get-dashboardssite-owner">GET /dashboards/site-owner/</h3>
+<p><strong>Description:</strong> Returns comprehensive dashboard statistics for site owners. Aggregates system-wide metrics including user counts, time-based metrics, and detailed breakdowns.</p>
+<p><strong>Authentication:</strong> SiteOwner, Teacher, Assistant</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"total_students"</span>: <span class="hljs-string">"integer - Total number of student accounts"</span>,
+  <span class="hljs-attr">"total_teachers"</span>: <span class="hljs-string">"integer - Total number of teacher accounts"</span>,
+  <span class="hljs-attr">"total_assistants"</span>: <span class="hljs-string">"integer - Total number of assistant accounts"</span>,
+  <span class="hljs-attr">"new_users_this_month"</span>: <span class="hljs-string">"integer - New users registered this month"</span>,
+  <span class="hljs-attr">"new_students_this_month"</span>: <span class="hljs-string">"integer - New students registered this month"</span>,
+  <span class="hljs-attr">"new_teachers_this_month"</span>: <span class="hljs-string">"integer - New teachers created this month"</span>,
+  <span class="hljs-attr">"students_by_status"</span>: {
+    <span class="hljs-attr">"verified"</span>: <span class="hljs-string">"integer - Count of verified students"</span>,
+    <span class="hljs-attr">"pending"</span>: <span class="hljs-string">"integer - Count of pending students"</span>,
+    <span class="hljs-attr">"declined"</span>: <span class="hljs-string">"integer - Count of declined students"</span>,
+    <span class="hljs-attr">"suspended_temporary"</span>: <span class="hljs-string">"integer - Count of temporarily suspended students"</span>,
+    <span class="hljs-attr">"suspended_permanent"</span>: <span class="hljs-string">"integer - Count of permanently suspended students"</span>
+  },
+  <span class="hljs-attr">"teachers_active_count"</span>: <span class="hljs-string">"integer - Number of active teachers"</span>,
+  <span class="hljs-attr">"teachers_inactive_count"</span>: <span class="hljs-string">"integer - Number of inactive teachers"</span>,
+  <span class="hljs-attr">"teachers_by_grade_subject"</span>: [
+    {
+      <span class="hljs-attr">"grade"</span>: <span class="hljs-string">"string - Grade name"</span>,
+      <span class="hljs-attr">"subject"</span>: <span class="hljs-string">"string - Subject name"</span>,
+      <span class="hljs-attr">"count"</span>: <span class="hljs-string">"integer - Number of teachers for this grade/subject"</span>
     }
   ],
-  &quot;total_subjects&quot;: &quot;integer - Total number of subjects&quot;,
-  &quot;total_grades&quot;: &quot;integer - Total number of grades&quot;,
-  &quot;total_school_types&quot;: &quot;integer - Total number of school types&quot;,
-  &quot;total_divisions&quot;: &quot;integer - Total number of divisions&quot;,
-  &quot;total_governorates&quot;: &quot;integer - Total number of governorates&quot;,
-  &quot;total_areas&quot;: &quot;integer - Total number of areas&quot;,
-  &quot;total_video_security_options&quot;: &quot;integer - Total number of video security options&quot;
+  <span class="hljs-attr">"total_subjects"</span>: <span class="hljs-string">"integer - Total number of subjects"</span>,
+  <span class="hljs-attr">"total_grades"</span>: <span class="hljs-string">"integer - Total number of grades"</span>,
+  <span class="hljs-attr">"total_school_types"</span>: <span class="hljs-string">"integer - Total number of school types"</span>,
+  <span class="hljs-attr">"total_divisions"</span>: <span class="hljs-string">"integer - Total number of divisions"</span>,
+  <span class="hljs-attr">"total_governorates"</span>: <span class="hljs-string">"integer - Total number of governorates"</span>,
+  <span class="hljs-attr">"total_areas"</span>: <span class="hljs-string">"integer - Total number of areas"</span>,
+  <span class="hljs-attr">"total_video_security_options"</span>: <span class="hljs-string">"integer - Total number of video security options"</span>
 }
 </div></code></pre>
 <p><strong>Error Responses:</strong></p>

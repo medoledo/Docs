@@ -501,7 +501,7 @@ Step 3:  POST /accounts/student/register/ { verification_token, gmail, ...all fi
 <p><strong>Business rules:</strong></p>
 <ul>
 <li><strong>Email must be verified before registration.</strong> The <code>gmail</code> in Step 3 must match the email verified in Step 2.</li>
-<li><code>verification_token</code> is single-use and expires in 10 minutes.</li>
+<li><code>verification_token</code> is single-use and expires in 30 minutes.</li>
 <li>Division must belong to the selected school_type AND grade</li>
 <li>Area must belong to the selected governorate</li>
 <li>Student phone cannot match father's or mother's phone</li>
@@ -594,13 +594,7 @@ The <code>GET /accounts/subjects/</code> response includes <code>grade_ids</code
 <td>Update teacher</td>
 <td>PATCH</td>
 <td><code>/accounts/teachers/&lt;id&gt;/</code></td>
-<td>Update teacher fields</td>
-</tr>
-<tr>
-<td>Assign collection</td>
-<td>PATCH</td>
-<td><code>/accounts/teachers/&lt;id&gt;/PATCH /teachers/&lt;id&gt;/ (set bunny_collection_id)/</code></td>
-<td>Assign a Bunny Stream collection GUID to teacher</td>
+<td>Update teacher fields (including <code>bunny_collection_id</code> and optional <code>password</code>)</td>
 </tr>
 <tr>
 <td>Create collection</td>
@@ -618,8 +612,8 @@ The <code>GET /accounts/subjects/</code> response includes <code>grade_ids</code
 </table>
 <p><strong>Teacher Detail sections:</strong></p>
 <ol>
-<li><strong>Profile Info</strong> — name, phone, gmail, subject, grades, active status, <code>bunny_collection_id</code>. Editable.</li>
-<li><strong>Bunny Collection</strong> — shows current <code>bunny_collection_id</code> (if assigned). Button to assign a collection: <code>PATCH /accounts/teachers/&lt;id&gt;/PATCH /teachers/&lt;id&gt;/ (set bunny_collection_id)/</code> with <code>{ &quot;collection_id&quot;: &quot;...&quot; }</code>. Or create one via <code>POST /accounts/teachers/&lt;id&gt;/create-collection/</code>.</li>
+<li><strong>Profile Info</strong> — name, phone, gmail, subjects, grades, active status, <code>bunny_collection_id</code>. Editable.</li>
+<li><strong>Bunny Collection</strong> — shows current <code>bunny_collection_id</code> (if assigned). Button to assign a collection: <code>PATCH /accounts/teachers/&lt;id&gt;/</code> with <code>{ &quot;bunny_collection_id&quot;: &quot;...&quot; }</code>. Or create one via <code>POST /accounts/teachers/&lt;id&gt;/create-collection/</code>.</li>
 <li><strong>Assistants List</strong> — read-only table showing assigned assistants (name, phone, gmail, is_active). Note: assistants are created later by the teacher themselves.</li>
 <li><strong>Create Course Button</strong> → opens a form to create a course for this teacher.</li>
 </ol>
@@ -627,10 +621,10 @@ The <code>GET /accounts/subjects/</code> response includes <code>grade_ids</code
 <ul>
 <li><code>name</code> (text — will be validated as unique per teacher+grade)</li>
 <li><code>grade</code> (select from dropdown — teacher must teach this grade)</li>
+<li><code>subject</code> (select from dropdown — required; teacher must teach this subject, and the subject must be available for the selected grade)</li>
 <li><code>description</code> (textarea, optional)</li>
 <li><code>is_active</code> (checkbox, default true)</li>
 </ul>
-<p><strong>Note:</strong> Subject is auto-derived from <code>teacher.subject</code> — NOT sent in request.</p>
 <p><strong>Success:</strong> After creating a course, the page should show a success message and optionally navigate to the <strong>Teacher Courses Page</strong>.</p>
 <hr>
 <h2 id="page-5-teacher-courses-page">Page 5: Teacher Courses Page</h2>
@@ -685,7 +679,7 @@ The <code>GET /accounts/subjects/</code> response includes <code>grade_ids</code
 </ul>
 <p><strong>Course Edit Form:</strong></p>
 <ul>
-<li><code>name</code>, <code>description</code>, <code>is_active</code></li>
+<li><code>name</code>, <code>subject</code>, <code>description</code>, <code>is_active</code> (all editable)</li>
 <li><strong>Cannot change:</strong> <code>teacher</code>, <code>grade</code> (these are locked after creation)</li>
 </ul>
 <p><strong>Course Delete rules:</strong></p>
@@ -884,6 +878,41 @@ The <code>GET /accounts/subjects/</code> response includes <code>grade_ids</code
 <li><code>500</code> — Server error</li>
 </ul>
 <hr>
+<h2 id="public-seo-endpoints--landing--teacher-listing--subject-catalog-pages">Public (SEO) Endpoints — Landing / Teacher Listing / Subject Catalog Pages</h2>
+<p>Anonymous browsing is served by dedicated public endpoints — <strong><code>GET /courses/</code> and <code>GET /courses/&lt;id&gt;/</code> now require authentication in all cases</strong> (even with <code>?teacher=</code>), so the public pages must use these:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Endpoint</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Platform stats (landing hero)</td>
+<td><code>GET /accounts/public/stats/</code></td>
+<td><code>{teacher_count, course_count, subject_count}</code> — no student data</td>
+</tr>
+<tr>
+<td>Public course list (catalog, filters <code>subject</code>/<code>teacher</code>/<code>grade</code> + <code>search</code>)</td>
+<td><code>GET /courses/public/</code></td>
+<td>names, descriptions, covers, teacher/grade/subject, <code>topic_count</code>, <code>total_lectures</code> — <strong>no prices, no videos</strong></td>
+</tr>
+<tr>
+<td>Public course detail (SEO course page)</td>
+<td><code>GET /courses/public/&lt;id&gt;/</code></td>
+<td>topics + lecture <strong>names only</strong>, topic pictures — no prices, no video IDs</td>
+</tr>
+<tr>
+<td>Public teacher list</td>
+<td><code>GET /accounts/public/teachers/</code></td>
+<td>includes <code>courses_count</code> (active courses)</td>
+</tr>
+</tbody>
+</table>
+<p>Rules for the public pages: hide any prices/lecture counts behind login; the &quot;teacher → their courses&quot; drill-down on the public teacher page uses <code>GET /courses/public/?teacher=&lt;id&gt;</code>; a logged-in student's version of the same pages uses the authenticated endpoints (<code>/courses/</code>, <code>/courses/by-subject/&lt;id&gt;/</code>, <code>/courses/&lt;id&gt;/preview/</code>), which are eligibility-filtered and include <code>eligibility</code>.</p>
+<hr>
 <h2 id="phase-2-teacher--assistant-pages">Phase 2: Teacher &amp; Assistant Pages</h2>
 <p>Build these <strong>in order</strong> after Phase 1 is complete.</p>
 <p><strong>IMPORTANT:</strong> All pages in Phase 2 apply to <strong>both Teacher and Assistant roles</strong> unless noted. The only exception is the <strong>Assistants management page</strong> — assistants can view coworkers but cannot create/delete.</p>
@@ -1022,7 +1051,7 @@ Price: 50 EGP | Discount: 10 EGP | Available: 30 days
 <li>Teacher clicks &quot;Upload&quot; on the pending row → <code>POST .../create-upload/</code> → returns TUS credentials
 <ul>
 <li>⚠️ <strong>409 Conflict</strong>: If another user is already uploading to the same video, <code>create-upload/</code> rejects with 409. Wait for their upload to finish.</li>
-<li>⚠️ <strong>400 Already Finalized</strong>: If the video is already encoded (status=4), delete and re-create to upload a replacement.</li>
+<li>⚠️ <strong>400 Already Finalized</strong>: If the video is already in a ready status (3/4), delete and re-create to upload a replacement.</li>
 </ul>
 </li>
 <li>Frontend uploads directly to Bunny using <code>tus-js-client</code>:
@@ -1035,7 +1064,7 @@ Price: 50 EGP | Discount: 10 EGP | Available: 30 days
 <li>(Optional) Call <code>POST /courses/videos/&lt;id&gt;/upload-complete/</code> after TUS <code>onSuccess</code> — faster status detection, but not required</li>
 <li>Frontend polls <code>GET /courses/videos/&lt;id&gt;/</code> every 5 seconds — <strong>self-healing sync</strong> (backend checks Bunny API on each poll)</li>
 <li>UI shows live status: Created → Uploaded → Processing → Transcoding → <strong>Ready ✅</strong></li>
-<li>When status=4, <code>is_active=true</code>, teacher sees &quot;Ready&quot; badge</li>
+<li>When a ready status is reached (3/4), <code>is_active=true</code>, teacher sees &quot;Ready&quot; badge</li>
 </ol>
 <p><strong>TUS handles pause/resume natively</strong> — <code>findPreviousUploads()</code> + <code>resumeFromPreviousUpload()</code>
 stores progress in localStorage and resumes at the exact byte.
@@ -1170,10 +1199,10 @@ Page 1 of 2 — [Next ►]
 <p><strong>Reopen flow:</strong></p>
 <ol>
 <li>Teacher clicks <strong>[Reopen]</strong> on an expired row</li>
-<li>Confirmation dialog: student name, original <code>expires_at</code>, extra days already granted (<code>extra_days</code>), reopens used (<code>reopen_logs.length</code>), remaining (<code>2 - logs.length</code>), <strong>sessions_used will be reset to 0</strong></li>
+<li>Confirmation dialog: student name, current expiry (<code>expires_at</code>), reopens used (<code>reopen_logs.length</code>), remaining (<code>2 - logs.length</code>), <strong>sessions_used will be reset to 0</strong></li>
 <li>Confirm ? <code>PATCH /courses/purchases/&lt;id&gt;/reopen/</code> (no body)</li>
 <li>On success ? re-fetch <code>students-progress/</code> for that page</li>
-<li><code>extra_days</code> increments, <code>is_expired</code> recalculates, <code>can_reopen</code> updates, <strong>sessions_used is reset to 0</strong> so the student can start new viewing sessions</li>
+<li><strong>Access is restored for ~1 day from now</strong> (<code>expires_at = max(expiry, now) + 1 day</code>, <code>extra_days</code> resets to 0) — reopening a lecture expired long ago actually works now. <code>is_expired</code> recalculates, <code>can_reopen</code> updates, <strong>sessions_used is reset to 0</strong> so the student can start new viewing sessions</li>
 </ol>
 <hr>
 <h3 id="view-modal--full-student-detail">[View] Modal — Full Student Detail</h3>
@@ -1281,7 +1310,7 @@ Page 1 of 2 — [Next ►]
 </tr>
 <tr>
 <td>Attempt</td>
-<td>N/A (single attempt enforced)</td>
+<td><code>attempt / max_attempts</code> (from <code>quizzes[i].max_attempts</code>) — quizzes are multi-attempt; exams are single</td>
 </tr>
 </tbody>
 </table>
@@ -1350,6 +1379,14 @@ Q1: Choices [4 ▼] | Answer [A] | Explanation (optional): [_________] | Points:
 Q2: Choices [5 ▼] | Answer [B] | Explanation (optional): [_________] | Points: [2]
 + Add Question
 </div></code></pre>
+<p><strong>Bubble Question fields:</strong></p>
+<ul>
+<li><code>order</code> — question number</li>
+<li><code>choices_count</code> — number of choices (2–8)</li>
+<li><code>correct_answer</code> — e.g. <code>&quot;A&quot;</code> or <code>&quot;A,C&quot;</code></li>
+<li><code>answer_explanation</code> — shown after submission if <code>show_grades=true</code></li>
+<li><code>points</code> — <strong>1–20</strong> (default 1, max 20; enforced by the backend)</li>
+</ul>
 <p><strong>Request body:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"lecture"</span>: <span class="hljs-number">5</span>,
@@ -1498,13 +1535,13 @@ Q2: Student answered B | Correct: B | ✅ Correct
 </tr>
 <tr>
 <td><code>max_attempts</code></td>
+<td>1+</td>
 <td>1</td>
-<td>1</td>
-<td><strong>Deprecated</strong> � always treated as 1. Students get exactly 1 attempt regardless of this value.</td>
+<td><strong>Enforced for quizzes</strong> — how many attempts each student gets. When used up, the teacher must delete submissions to free a slot. (Exams ignore this — always single-attempt.)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Single-attempt enforcement:</strong> Students can only start a quiz once. If a student needs a retake, the teacher must delete their previous submission via <code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code>. The student can then start fresh.</p>
+<p><strong>Multi-attempt enforcement (quizzes):</strong> Students can start a new quiz attempt while one is in progress (the backend returns the existing in-progress attempt), and can submit up to <code>max_attempts</code> times. When all attempts are used, <code>POST /start/</code> returns <code>400</code> &quot;You have used all your allowed attempts...&quot;. The teacher frees a slot by deleting a submission via <code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code>. Exams remain <strong>single-attempt</strong> — delete the submission to allow a retake.</p>
 <p><strong>Note on <code>is_active</code>:</strong> This field exists on the model for frontend hide/show toggling but is <strong>not enforced by the backend</strong>. Only <code>is_published</code> gates student access. Set <code>is_published=true</code> when the quiz is ready for students.</p>
 <p><strong>Questions:</strong> Standalone only (inline text + MCQ choices + written).<br>
 <strong>Images:</strong> NOT uploadable via JSON during inline creation. Upload question images separately via <code>PATCH /learning/questions/&lt;id&gt;/</code> with <code>multipart/form-data</code> (<code>image</code> field). The response always returns the image as a full URL.</p>
@@ -1528,6 +1565,9 @@ Q2: Student answered B | Correct: B | ✅ Correct
 }
 </div></code></pre>
 <p><strong>CAUTION:</strong> Sending <code>questions</code> on update (<code>PUT/PATCH /quizzes/&lt;id&gt;/</code>) <strong>upserts by question <code>id</code></strong>: existing questions (with matching <code>id</code>) are updated in-place, new questions (no <code>id</code>) are created, questions absent from the payload are deleted. For auto-save without risking deletion, use individual <code>PATCH /questions/&lt;id&gt;/</code> instead.</p>
+<blockquote>
+<p><strong>Limits:</strong> a quiz can have <strong>max 300 questions</strong> (create and update — 400 otherwise); each question max <strong>20 points</strong> (<code>points_override</code>, null = 1).</p>
+</blockquote>
 <hr>
 <h3 id="page-6-exams-standalone-course-level">Page 6: Exams (Standalone Course-Level)</h3>
 <p><strong>Purpose:</strong> Create exams independent of lectures. Can be used as prerequisites.</p>
@@ -1599,7 +1639,7 @@ Q2: Student answered B | Correct: B | ✅ Correct
 </table>
 <p><strong>Settings:</strong> Same as quizzes (5 fields) plus <code>AFTER_CLOSE</code> visibility option (exams have <code>open_date</code>/<code>close_date</code>).</p>
 <p><strong>Note:</strong> Created at <strong>course level</strong>, not lecture level. Appears in student's Exams page and can gate lecture access via prerequisites.</p>
-<p><strong>Single-attempt enforcement:</strong> Same as quizzes � exams allow exactly 1 attempt. Teachers can delete a submission via <code>DELETE /learning/exam-submissions/&lt;pk&gt;/delete/</code> to let a student retake.</p>
+<p><strong>Single-attempt enforcement (exams only):</strong> Exams allow exactly 1 attempt. Teachers can delete a submission via <code>DELETE /learning/exam-submissions/&lt;pk&gt;/delete/</code> to let a student retake. (Quizzes are multi-attempt — see Page 5.)</p>
 <hr>
 <h3 id="page-7-study-materials-lecture-detail-%E2%86%92-materials-tab">Page 7: Study Materials (Lecture Detail → Materials Tab)</h3>
 <table>
@@ -1633,7 +1673,7 @@ Q2: Student answered B | Correct: B | ✅ Correct
 </tbody>
 </table>
 <p><strong>Accepted formats:</strong> PDF, JPG, JPEG, PNG — <strong>Max size:</strong> 20 MB<br>
-<strong>Write access:</strong> Teachers, assistants, and siteowners (students read-only)<br>
+<strong>Write access:</strong> Teachers and assistants only (students and siteowners are read-only)<br>
 <strong>File uploads</strong> get a unique UUID filename — no overwrites</p>
 <hr>
 <h3 id="page-8-lecture-prerequisites-lecture-detail-%E2%86%92-prerequisites-tab">Page 8: Lecture Prerequisites (Lecture Detail → Prerequisites Tab)</h3>
@@ -1773,17 +1813,27 @@ Shows every transaction with balance_before → balance_after:
 <tr>
 <td>Approve single</td>
 <td><code>POST /courses/enrollments/approve/</code></td>
-<td>Body: <code>{ &quot;response_note&quot;: &quot;string&quot; }</code></td>
+<td>Body: <code>{ &quot;response_note&quot;: &quot;string&quot; }</code> — accepts <strong>pending AND rejected</strong> rows (re-approval)</td>
 </tr>
 <tr>
 <td>Reject single</td>
 <td><code>POST /courses/enrollments/reject/</code></td>
-<td>Body: <code>{ &quot;response_note&quot;: &quot;string&quot; }</code> (reason required)</td>
+<td>Body: <code>{ &quot;response_note&quot;: &quot;string&quot; }</code> (reason required) — pending only</td>
 </tr>
 <tr>
 <td>Approve bulk</td>
 <td><code>POST /courses/enrollments/approve/</code></td>
 <td>Body: <code>{ &quot;enrollment_ids&quot;: [...], &quot;action&quot;: &quot;approve\|reject&quot; }</code></td>
+</tr>
+<tr>
+<td><strong>Block student from course</strong></td>
+<td><code>POST /courses/enrollments/&lt;id&gt;/block/</code></td>
+<td>Body: <code>{ &quot;reason&quot;: &quot;...&quot; }</code> (required) — approved enrollments only; student loses access to videos/purchases/course page (403 <code>{blocked: true, reason}</code>)</td>
+</tr>
+<tr>
+<td><strong>Unblock student</strong></td>
+<td><code>POST /courses/enrollments/&lt;id&gt;/unblock/</code></td>
+<td>No body — restores access</td>
 </tr>
 <tr>
 <td>Per-lecture student progress</td>
@@ -1808,7 +1858,7 @@ Shows every transaction with balance_before → balance_after:
 <tr>
 <td>Reopen lecture access</td>
 <td><code>PATCH /courses/purchases/&lt;id&gt;/reopen/</code></td>
-<td>No body — grants 1 extra day (max 2 reopens)</td>
+<td>No body — restores ~1 day of access <strong>from now</strong> (max 2 reopens, resets sessions)</td>
 </tr>
 <tr>
 <td><strong>Delete quiz submission</strong> (allow retake)</td>
@@ -1863,12 +1913,12 @@ Shows every transaction with balance_before → balance_after:
 </thead>
 <tbody>
 <tr>
-<td></td>
-<td></td>
+<td>Per-student course report</td>
+<td><code>GET /courses/&lt;course_id&gt;/students/&lt;student_id&gt;/lectures/</code> — ALL visible lectures with purchase status, homework/quiz scores, per-video watch progress</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Response includes:</strong> student info, enrollment status, balance, ALL lectures (bought + not bought) with per-lecture homework/quiz/video progress, purchases (with sessions/expiry), quiz submissions, exam submissions, homework submissions.</p>
+<p><strong>Response includes:</strong> student info, ALL lectures (bought + not bought) with per-lecture homework/quiz/video progress, purchases (with sessions/expiry + can_reopen), quiz submissions, homework submissions.</p>
 <p><strong>Balance history (separate):</strong> <code>GET /payments/transactions/?student=X</code> — full ledger with balance_before and balance_after for every code redemption and lecture purchase.</p>
 <hr>
 <h3 id="page-11-assistants-page-teachers-only">Page 11: Assistants Page (Teachers Only)</h3>
@@ -1912,7 +1962,7 @@ Shows every transaction with balance_before → balance_after:
 <p><strong>Page Layout (3 views):</strong></p>
 <pre class="hljs"><code><div>┌──────────────────────────────────────────────────────────────────┐
 │  Analytics Cards: Total Batches | Codes | Valid | Used |        │
-│  Blacklisted | Revenue | Teacher Cut | SiteOwner Cut            │
+│  Blacklisted | Revenue Collected                                │
 ├──────────────────────────────────────────────────────────────────┤
 │  Filter Bar: [Teacher ▼] [Course ▼] [Clear]  Showing 12 batches │
 ├──────────────────────────────────────────────────────────────────┤
@@ -1957,7 +2007,7 @@ Click &quot;Blacklist&quot; → OTP verification → irreversible blacklist.
 <td>GET</td>
 <td><code>/payments/codes/analytics/</code></td>
 <td>API_SITEOWNER.md §5</td>
-<td>Returns total_batches, total_codes, valid/used/blacklisted counts, Teachers Cut, SiteOwner Cut</td>
+<td>Returns total_batches, total_codes, valid/used/blacklisted counts + values (no revenue split — cuts were removed)</td>
 </tr>
 <tr>
 <td><strong>Batch list (paginated)</strong></td>
@@ -2086,19 +2136,11 @@ Click &quot;Blacklist&quot; → OTP verification → irreversible blacklist.
 <td><code>used_value</code></td>
 <td>Total EGP of all redeemed codes</td>
 </tr>
-<tr>
-<td>Teacher's Cut</td>
-<td><code>teachers_cut</code></td>
-<td>SUM of <code>teacher.video_security.price_per_student</code> per redeemed code</td>
-</tr>
-<tr>
-<td>SiteOwner's Cut</td>
-<td><code>siteowner_cut</code></td>
-<td><code>used_value - teachers_cut</code></td>
-</tr>
 </tbody>
 </table>
-<p><strong>Revenue Split Calculation:</strong> The <code>video_security.price_per_student</code> is the <strong>platform fee</strong> deducted from each code's value. The remainder goes to the teacher. Example: Code value = 100 EGP, Platform fee = 20 EGP → Teacher cut = 80 EGP, SiteOwner cut = 20 EGP. Default fee is 0 EGP when no video security is assigned.</p>
+<blockquote>
+<p><strong>Note:</strong> Teacher's Cut / SiteOwner's Cut cards were <strong>removed</strong> from the backend — <code>GET /payments/codes/analytics/</code> returns only the 8 fields above. The <code>video_security.price_per_student</code> platform-fee split is no longer computed.</p>
+</blockquote>
 <hr>
 <p><strong>Code Model Fields:</strong></p>
 <table>
@@ -2182,7 +2224,7 @@ Valid ──→ Blacklisted         — SiteOwner only, OTP required, irreversib
 Code | Value (EGP) | Status | Course | Redeemed By | Redeemed At | Blacklisted By | Blacklisted At | Created At | Expires At | Notes</p>
 <hr>
 <p><strong>Page Flow for SiteOwner:</strong></p>
-<pre class="hljs"><code><div>1. Page loads → GET /payments/codes/analytics/ → populate analytics cards (Total Batches, Codes, Valid, Used, Blacklisted, Revenue, Teacher Cut, SiteOwner Cut)
+<pre class="hljs"><code><div>1. Page loads → GET /payments/codes/analytics/ → populate analytics cards (Total Batches, Codes, Valid, Used, Blacklisted, Revenue Collected)
 2. GET /payments/codes/batches/ → populate batch table (paginated, 20 per page)
 3. Teacher dropdown → GET /payments/codes/batches/?teacher=X → filter batches
 4. Course dropdown (dependent on teacher) → GET /payments/codes/batches/?course=X → filter batches
@@ -2220,7 +2262,224 @@ Code | Value (EGP) | Status | Course | Redeemed By | Redeemed At | Blacklisted B
 For deeper analytics: <code>GET /courses/&lt;id&gt;/analytics/</code> — per-topic and per-lecture purchase breakdowns with revenue.</p>
 <hr>
 <h3 id="page-13-teacher-dashboard-last--standalone">Page 13: Teacher Dashboard (Last — Standalone)</h3>
-<p><strong>Purpose:</strong> Aggregated stats across all courses. <code>GET /courses/dashboard/teacher/</code> — total courses, students, revenue, recent enrollments, recent purchases, per-course breakdown.</p>
+<p><strong>Purpose:</strong> Landing page after teacher login. Aggregated stats across all courses, plus action items that need the teacher's attention. Single call to <code>GET /courses/teacher/dashboard/</code> replaces multiple API calls.</p>
+<p><strong><code>GET /courses/teacher/dashboard/</code> Response:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"summary"</span>: {
+    <span class="hljs-attr">"total_courses"</span>: <span class="hljs-number">3</span>,
+    <span class="hljs-attr">"active_courses"</span>: <span class="hljs-number">3</span>,
+    <span class="hljs-attr">"total_students"</span>: <span class="hljs-number">24</span>,
+    <span class="hljs-attr">"pending_enrollments"</span>: <span class="hljs-number">4</span>,
+    <span class="hljs-attr">"total_purchases"</span>: <span class="hljs-number">18</span>,
+    <span class="hljs-attr">"total_revenue"</span>: <span class="hljs-string">"720.00"</span>,
+    <span class="hljs-attr">"outstanding_cut"</span>: <span class="hljs-string">"160.00"</span>
+  },
+  <span class="hljs-attr">"actions_needed"</span>: {
+    <span class="hljs-attr">"pending_enrollments"</span>: [
+      {
+        <span class="hljs-attr">"enrollment_id"</span>: <span class="hljs-number">1</span>,
+        <span class="hljs-attr">"student_id"</span>: <span class="hljs-number">10</span>,
+        <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Ahmed Ali / أحمد"</span>,
+        <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"1234567"</span>,
+        <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">28</span>,
+        <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary 2027"</span>,
+        <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"2026-07-30T10:00:00Z"</span>
+      }
+    ],
+    <span class="hljs-attr">"ungraded_written"</span>: {
+      <span class="hljs-attr">"total_pending"</span>: <span class="hljs-number">5</span>,
+      <span class="hljs-attr">"quizzes"</span>: [
+        { <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">94</span>, <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"Important Quiz"</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Lecture 1"</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"pending_count"</span>: <span class="hljs-number">3</span> }
+      ],
+      <span class="hljs-attr">"exams"</span>: [
+        { <span class="hljs-attr">"exam_id"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"Midterm"</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"pending_count"</span>: <span class="hljs-number">2</span> }
+      ]
+    }
+  },
+  <span class="hljs-attr">"recent_enrollments"</span>: [
+    { <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Ahmed Ali / أحمد"</span>, <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"1234567"</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary 2027"</span>, <span class="hljs-attr">"status"</span>: <span class="hljs-string">"pending"</span>, <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"2026-07-30T10:00:00Z"</span> }
+  ],
+  <span class="hljs-attr">"recent_purchases"</span>: [
+    { <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Ahmed Ali / أحمد"</span>, <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"1234567"</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Lecture 1"</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary 2027"</span>, <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"40.00"</span>, <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"2026-07-30T11:00:00Z"</span> }
+  ],
+  <span class="hljs-attr">"courses"</span>: [
+    { <span class="hljs-attr">"id"</span>: <span class="hljs-number">28</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary 2027"</span>, <span class="hljs-attr">"is_active"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"enrolled_count"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"pending_count"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"purchase_count"</span>: <span class="hljs-number">8</span>, <span class="hljs-attr">"revenue"</span>: <span class="hljs-string">"320.00"</span> }
+  ]
+}
+</div></code></pre>
+<p><strong>Page layout:</strong></p>
+<pre class="hljs"><code><div>Dashboard — Welcome back, Dr Hany
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[Summary cards]
+  Total Courses: 3 (2 active) │ Students: 24 │ Purchases: 18 │ Revenue: 720 EGP
+
+[Actions Needed]                                     ← NEW — teacher's to-do list
+  ┌─ Pending Enrollments (4) ──────────────────────────────────┐
+  │ Ahmed Ali / أحمد (1234567) — Chemistry 3rd Sec 2027       │
+  │   requested Jul 30                          [Approve] [Reject] │
+  └────────────────────────────────────────────────────────────┘
+  ┌─ Ungraded Written Answers (5) ─────────────────────────────┐
+  │ Quiz: Important Quiz (Lecture 1, Chemistry) — 3 pending   │
+  │   → link to quiz written-answers review                    │
+  │ Exam: Midterm (Chemistry) — 2 pending                     │
+  │   → link to exam written-answers review                    │
+  └────────────────────────────────────────────────────────────┘
+
+[Recent Activity]
+  Recent Enrollments (last 10) — table: student, code, course, status, date
+  Recent Purchases (last 10)   — table: student, code, lecture, course, amount, date
+
+[Course Breakdown]
+  Course card grid — name, active badge, enrolled/pending counts,
+  purchase count, revenue, &quot;Open&quot; → Content Management
+</div></code></pre>
+<p><strong>Field usage guide:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Frontend use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>summary</code></td>
+<td><strong>Summary cards</strong> at top: <code>total_courses</code> (+ <code>active_courses</code> subtitle like &quot;3 active&quot;), <code>total_students</code>, <code>pending_enrollments</code> (also shown as badge count on the Actions card), <code>total_purchases</code>, <code>total_revenue</code></td>
+</tr>
+<tr>
+<td><code>actions_needed.pending_enrollments[]</code></td>
+<td><strong>Approve/Reject queue.</strong> Render each item with <code>student_name</code>, <code>student_code</code>, <code>course_name</code>, <code>enrolled_at</code>. Clicking <strong>[Approve]</strong> / <strong>[Reject]</strong> calls <code>POST /courses/enrollments/approve/</code> or <code>POST /courses/enrollments/reject/</code> with <code>{&quot;enrollment_ids&quot;: [enrollment_id]}</code> — then re-fetch the dashboard. Empty array → show &quot;No pending enrollments ✅&quot;</td>
+</tr>
+<tr>
+<td><code>actions_needed.ungraded_written</code></td>
+<td><strong>Grading to-do.</strong> Show <code>total_pending</code> badge. Each <code>quizzes[]</code> item links to <code>GET /learning/quizzes/&lt;quiz_id&gt;/written-answers/</code>; each <code>exams[]</code> item links to <code>GET /learning/exams/&lt;exam_id&gt;/written-answers/</code>. <code>pending_count</code> is the number of answers to grade for that assessment. Empty <code>quizzes</code>/<code>exams</code> arrays → show &quot;All written answers graded ✅&quot;</td>
+</tr>
+<tr>
+<td><code>recent_enrollments[]</code></td>
+<td>Recent activity feed/table (last 10, any status — show <code>status</code> badge: pending/approved/rejected)</td>
+</tr>
+<tr>
+<td><code>recent_purchases[]</code></td>
+<td>Recent revenue feed/table — show <code>amount_paid</code> + <code>purchased_at</code></td>
+</tr>
+<tr>
+<td><code>courses[]</code></td>
+<td>Per-course cards: <code>name</code>, <code>is_active</code> badge, <code>enrolled_count</code> + <code>pending_count</code> (badge if &gt; 0), <code>purchase_count</code>, <code>revenue</code>. Card click → <strong>My Courses / Content Management</strong> page</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Business rules for the frontend:</strong></p>
+<ul>
+<li><code>actions_needed.pending_enrollments</code> is the <strong>full</strong> list (not capped at 10) — the card can scroll or show all. Count badge = <code>summary.pending_enrollments</code>.</li>
+<li>Approving/rejecting from the dashboard works exactly like the Students page: <code>POST /courses/enrollments/approve/</code> <code>{enrollment_ids: [...], response_note?}</code> — 200 response <code>{processed, total_requested, errors}</code>.</li>
+<li><code>amount_paid</code> and <code>revenue</code> are <strong>strings</strong> (decimal) — format, don't parse as floats.</li>
+<li>Empty states: no courses → &quot;Create your first course&quot;; no recent enrollments/purchases → &quot;No recent activity&quot;.</li>
+<li>Only one API call per page load; re-fetch after approve/reject actions to update all sections.</li>
+</ul>
+<hr>
+<h3 id="page-14-cut-invoices-siteowner--my-cuts-teacher">Page 14: Cut Invoices (SiteOwner) + My Cuts (Teacher)</h3>
+<p><strong>Purpose (SiteOwner):</strong> Manual platform-cut invoicing. Siteowner sees per-teacher lecture volume (filterable by month/date range), creates an invoice with a date range + cut per lecture, and tracks unpaid/paid/cancelled invoices. <strong>Purpose (Teacher):</strong> see their own invoices (owed/settled) — transparency.</p>
+<p><strong>APIs (SiteOwner — all under <code>/payments/cuts/</code>):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Method</th>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview</td>
+<td>GET</td>
+<td><code>/payments/cuts/overview/?teacher=&amp;search=&amp;start=&amp;end=</code></td>
+<td>Per-teacher total/purchased lectures, outstanding/paid totals, per-course breakdown; rows include <code>profile_picture</code>; <code>?teacher=&lt;id&gt;</code> embeds <code>lectures[]</code> + <code>lectures_count</code> (teacher detail — no separate call needed). <strong>Teachers/assistants are auto-scoped to their own teacher</strong> (<code>?teacher=</code>/<code>?search=</code> ignored)</td>
+</tr>
+<tr>
+<td>Itemized preview</td>
+<td>GET</td>
+<td><code>/payments/cuts/lectures/?teacher=&amp;search=&amp;start=&amp;end=&amp;course=</code></td>
+<td>Individual purchases in range (verify before invoicing)</td>
+</tr>
+<tr>
+<td>List invoices</td>
+<td>GET</td>
+<td><code>/payments/cuts/invoices/?teacher=&amp;status=&amp;search=&amp;start=&amp;end=</code></td>
+<td>Paginated invoice list</td>
+</tr>
+<tr>
+<td>Create invoice</td>
+<td>POST</td>
+<td><code>/payments/cuts/invoices/</code></td>
+<td><code>{teacher, start_date, end_date, cut_per_lecture, discount, note?}</code> → 201 with computed <code>lectures_count</code>, <code>gross_total</code>, <code>total_owed</code></td>
+</tr>
+<tr>
+<td>Invoice detail</td>
+<td>GET</td>
+<td><code>/payments/cuts/invoices/&lt;id&gt;/</code></td>
+<td>Single invoice</td>
+</tr>
+<tr>
+<td>Update invoice</td>
+<td>PATCH</td>
+<td><code>/payments/cuts/invoices/&lt;id&gt;/</code></td>
+<td>Edit cut/discount (blocked when paid), note, <code>paid_note</code>, status (<code>paid</code> sets <code>paid_at</code>)</td>
+</tr>
+<tr>
+<td>Cancel invoice</td>
+<td>DELETE</td>
+<td><code>/payments/cuts/invoices/&lt;id&gt;/</code></td>
+<td>Soft-cancel (status → <code>cancelled</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>API (Teacher):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Method</th>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>My invoices</td>
+<td>GET</td>
+<td><code>/payments/cuts/my/?search=</code></td>
+<td>Teacher's own unpaid/paid invoices</td>
+</tr>
+</tbody>
+</table>
+<p><strong>SiteOwner page layout (<code>/siteowner/cuts</code>):</strong></p>
+<pre class="hljs"><code><div>Filter bar: [Teacher ▼] [Search...] [Start date] [End date] [Clear]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Summary cards: Total Lectures | Purchased Lectures | Outstanding | Collected
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Overview table (per teacher):
+Teacher      │ Lectures │ Purchased │ Outstanding │ Paid │ Actions
+Dr Hany     │ 42       │ 320       │ 6400 EGP    │ 1200 │ [Create Invoice] [▸ Expand]
+  ▸ per-course rows: course name, grade, lectures, purchased, revenue
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Invoices table:
+Teacher │ Period          │ Count │ Cut/Lec │ Total    │ Status  │ Actions
+Dr Hany │ Aug 1–31, 2026  │ 320   │ 20 EGP  │ 6400 EGP │ Unpaid  │ [Mark Paid] [Cancel] [View]
+</div></code></pre>
+<p><strong>Create Invoice modal:</strong> teacher (pre-filled), start/end dates, <code>cut_per_lecture</code>, <code>discount</code>, note. Live preview: &quot;N lectures in range × X EGP − discount = Y EGP&quot; (N fetched from <code>/cuts/lectures/?teacher=&amp;start=&amp;end=</code>; validate <code>discount ≤ gross</code> client-side, server enforces too). Overlapping-period and discount&gt;gross errors (400) shown inline.</p>
+<p><strong>Mark Paid flow:</strong> optional Payment Note field → PATCH <code>{status: &quot;paid&quot;, paid_note}</code>. Reverting to unpaid clears the note.</p>
+<p><strong>Invoices table:</strong> teacher | period | count | cut/lecture | discount | gross | total | status badge | paid note | actions.</p>
+<p><strong>Teacher page (<code>/teacher/cuts</code>):</strong> read-only table of their invoices — period, lectures count, cut, discount, gross/total owed, status badge, note, paid note. Empty state &quot;No invoices yet.&quot;</p>
+<p><strong>Business rules (backend-enforced):</strong></p>
+<ul>
+<li><code>lectures_count</code> is a snapshot at creation; editing the cut/discount never re-counts.</li>
+<li><code>total_owed = max(0, (cut × count) − discount)</code>; <code>gross_total = cut × count</code> (read-only).</li>
+<li>Overlapping unpaid/paid invoices for the same teacher are rejected (cancelled ones don't block).</li>
+<li>Paid invoices lock the cut AND discount; teacher + period are immutable.</li>
+<li><code>DELETE</code> soft-cancels; <code>paid</code> → <code>unpaid</code>/<code>cancelled</code> clears <code>paid_at</code> and <code>paid_note</code>.</li>
+<li><code>?search=</code> is case-insensitive partial: overview → teacher name; lectures → student name/code/lecture/course; invoices → teacher name/note; <code>cuts/my/</code> → note.</li>
+</ul>
 <hr>
 <h2 id="phase-3-student-pages-build-after-phase-2">Phase 3: Student Pages (Build After Phase 2)</h2>
 <p>Build in <strong>dependency order</strong>. Pages without dependencies can be built in parallel.</p>
@@ -2677,6 +2936,7 @@ After login (<code>POST /accounts/login/</code>), the response includes <code>st
 </li>
 <li><strong>Instructor card:</strong> Teacher avatar, name, subject, bio text</li>
 <li><strong>Side card:</strong> Course cover thumbnail, &quot;Enroll for Free&quot; button</li>
+<li><strong>Eligibility gate (new):</strong> for authenticated students, the preview response includes <code>eligibility: {eligible, reason: 'grade'|'division'|'school_type'|null}</code>. If <code>eligible: false</code>, hide the &quot;Enroll for Free&quot; button and show the reason (e.g., &quot;This course is for another grade/division&quot;). Course lists (<code>/courses/</code>, <code>/courses/by-subject/&lt;id&gt;/</code>) are already filtered server-side to eligible courses, so this mostly guards direct links.</li>
 <li><strong>Enroll flow:</strong>
 <ul>
 <li>Not enrolled → &quot;Enroll for Free&quot; → <code>POST /courses/enrollments/enroll/</code> with <code>{&quot;course&quot;: &lt;id&gt;}</code></li>
@@ -3418,7 +3678,7 @@ videoPlayer.on(<span class="hljs-string">'timeupdate'</span>, () =&gt; {
 <tr>
 <td><code>max_attempts</code></td>
 <td>1+</td>
-<td>Max attempts allowed</td>
+<td>Max attempts allowed (quizzes only — exams are always single-attempt)</td>
 </tr>
 <tr>
 <td><code>score_visibility</code></td>

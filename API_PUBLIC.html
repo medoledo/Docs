@@ -375,7 +375,7 @@ code {
 <p>This file documents endpoints that require <strong>NO authentication</strong>.</p>
 <hr>
 <h3 id="base-url">Base URL</h3>
-<pre class="hljs"><code><div>https://edutrackonline.savekiteg.com
+<pre class="hljs"><code><div>https://apionline.edutrackeg.com
 </div></code></pre>
 <hr>
 <h2 id="1-authentication">1. Authentication</h2>
@@ -436,7 +436,8 @@ The <code>username</code> field accepts any of the following (resolved in order)
   <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String (siteowner|teacher|assistant|student)"</span>,
   <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
   <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>,
-  <span class="hljs-attr">"status"</span>: <span class="hljs-string">"String  Only for students: pending|verified|declined|suspended_temporary|suspended_permanent"</span>
+  <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"String | null — Only for students. The 7-digit student identifier."</span>,
+  <span class="hljs-attr">"status"</span>: <span class="hljs-string">"String | null — Only for students: pending|verified|declined|suspended_temporary|suspended_permanent"</span>
 }
 </div></code></pre>
 <blockquote>
@@ -645,7 +646,7 @@ The <code>username</code> field accepts any of the following (resolved in order)
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>OTP expires after 10 minutes.</li>
+<li>OTP expires after 30 minutes.</li>
 <li>Previous unused OTPs for the same user are invalidated when a new one is requested.</li>
 <li>An email with the OTP code is sent to the user's email address.</li>
 <li>Unauthenticated requests are throttled to 60/min globally.</li>
@@ -664,7 +665,7 @@ The <code>username</code> field accepts any of the following (resolved in order)
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"valid"</span>: <span class="hljs-string">"boolean - Whether the OTP is valid"</span>,
-  <span class="hljs-attr">"reset_token"</span>: <span class="hljs-string">"String  32-character hex token"</span>,
+  <span class="hljs-attr">"reset_token"</span>: <span class="hljs-string">"String  64-character hex token"</span>,
   <span class="hljs-attr">"message"</span>: <span class="hljs-string">"OTP verified successfully"</span>
 }
 </div></code></pre>
@@ -862,7 +863,7 @@ The <code>username</code> field accepts any of the following (resolved in order)
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>OTP expires after 10 minutes.</li>
+<li>OTP expires after 30 minutes.</li>
 <li>Previous unused OTPs for this email are invalidated.</li>
 </ul>
 <hr>
@@ -915,7 +916,7 @@ The <code>username</code> field accepts any of the following (resolved in order)
 <ul>
 <li>After successful verification, save the <code>verification_token</code> \u2014 it's required when submitting the registration form.</li>
 <li>The token is <strong>single-use</strong>: once used in registration, it cannot be reused.</li>
-<li>The token expires when the OTP expires (10 minutes).</li>
+<li>The token expires when the OTP expires (30 minutes).</li>
 </ul>
 <hr>
 <h2 id="4-student-registration">4. Student Registration</h2>
@@ -1077,14 +1078,32 @@ The <code>username</code> field accepts any of the following (resolved in order)
         <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
         <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>
       },
+      <span class="hljs-attr">"subjects_detail"</span>: [
+        {
+          <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+          <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>
+        }
+      ],
       <span class="hljs-attr">"grades_detail"</span>: [
         {
           <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
           <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>
         }
-      ]
+      ],
+      <span class="hljs-attr">"courses_count"</span>: <span class="hljs-string">"Integer — Number of active courses for this teacher"</span>
     }
   ]
+}
+</div></code></pre>
+<hr>
+<h3 id="get-accountspublicstats"><code>GET /accounts/public/stats/</code></h3>
+<p><strong>Description:</strong> Public platform stats for the landing page (SEO/marketing). Returns active teacher count, active course count, and subject count. <strong>Student counts are intentionally excluded</strong> — per-teacher/aggregate student data is private.</p>
+<p><strong>Authentication:</strong> Public</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"teacher_count"</span>: <span class="hljs-number">12</span>,
+  <span class="hljs-attr">"course_count"</span>: <span class="hljs-number">34</span>,
+  <span class="hljs-attr">"subject_count"</span>: <span class="hljs-number">40</span>
 }
 </div></code></pre>
 <hr>
@@ -1102,6 +1121,12 @@ The <code>username</code> field accepts any of the following (resolved in order)
     <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
     <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>
   },
+  <span class="hljs-attr">"subjects_detail"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>
+    }
+  ],
   <span class="hljs-attr">"grades_detail"</span>: [
     {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
@@ -1128,7 +1153,111 @@ The <code>username</code> field accepts any of the following (resolved in order)
 </tbody>
 </table>
 <hr>
-<h2 id="6-educational-structure-read-only-get">6. Educational Structure (Read-Only GET)</h2>
+<h2 id="6-public-course-catalog-seo">6. Public Course Catalog (SEO)</h2>
+<p>Public course browsing for anonymous users (SEO pages). <strong>No prices, no video data, no student data.</strong> These endpoints replaced the old anonymous <code>GET /courses/?teacher=X</code> path — course lists and details now require authentication, so the landing page uses these.</p>
+<h3 id="get-coursespublic"><code>GET /courses/public/</code></h3>
+<p><strong>Description:</strong> List active courses for the public catalog.</p>
+<p><strong>Authentication:</strong> Public</p>
+<p><strong>Query Parameters:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>subject</code></td>
+<td>Integer</td>
+<td>Filter by subject ID</td>
+</tr>
+<tr>
+<td><code>teacher</code></td>
+<td>Integer</td>
+<td>Filter by teacher ID</td>
+</tr>
+<tr>
+<td><code>grade</code></td>
+<td>Integer</td>
+<td>Filter by grade ID</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>String</td>
+<td>Search by name, description, or teacher name</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Success Response — 200 OK (paginated):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"next"</span>: <span class="hljs-string">"String (URL) | null"</span>,
+  <span class="hljs-attr">"previous"</span>: <span class="hljs-string">"String (URL) | null"</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"description"</span>: <span class="hljs-string">"String | null"</span>,
+      <span class="hljs-attr">"cover_picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
+      <span class="hljs-attr">"teacher"</span>: {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>},
+      <span class="hljs-attr">"grade"</span>: {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>},
+      <span class="hljs-attr">"subject"</span>: {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>},
+      <span class="hljs-attr">"topic_count"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>
+    }
+  ]
+}
+</div></code></pre>
+<h3 id="get-coursespublicid"><code>GET /courses/public/&lt;id&gt;/</code></h3>
+<p><strong>Description:</strong> Public course detail — course info + topic/lecture <strong>names only</strong>. No prices, no video IDs, no Bunny data.</p>
+<p><strong>Authentication:</strong> Public</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
+  <span class="hljs-attr">"description"</span>: <span class="hljs-string">"String | null"</span>,
+  <span class="hljs-attr">"cover_picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
+  <span class="hljs-attr">"teacher"</span>: {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>},
+  <span class="hljs-attr">"grade"</span>: {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>},
+  <span class="hljs-attr">"subject"</span>: {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>},
+  <span class="hljs-attr">"topic_count"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"topics"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"description"</span>: <span class="hljs-string">"String | null"</span>,
+      <span class="hljs-attr">"order"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
+      <span class="hljs-attr">"lectures"</span>: [
+        {<span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>, <span class="hljs-attr">"description"</span>: <span class="hljs-string">"String | null"</span>, <span class="hljs-attr">"order"</span>: <span class="hljs-string">"Integer"</span>}
+      ]
+    }
+  ]
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>404</code></td>
+<td>Course not found / inactive</td>
+<td><code>{&quot;error&quot;: &quot;Course not found&quot;}</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="7-educational-structure-read-only-get">7. Educational Structure (Read-Only GET)</h2>
 <hr>
 <h3 id="grades">Grades</h3>
 <h4 id="get-accountsgrades">GET /accounts/grades/</h4>
@@ -1382,7 +1511,7 @@ The <code>username</code> field accepts any of the following (resolved in order)
 <p><strong>Authentication:</strong> Public</p>
 <p><strong>Success Response — 200 OK:</strong> Same structure as list item.</p>
 <hr>
-<h2 id="7-location-lookups-read-only-get">7. Location Lookups (Read-Only GET)</h2>
+<h2 id="8-location-lookups-read-only-get">8. Location Lookups (Read-Only GET)</h2>
 <hr>
 <h3 id="governorates">Governorates</h3>
 <h4 id="get-accountsgovernorates">GET /accounts/governorates/</h4>
@@ -1459,7 +1588,7 @@ The <code>username</code> field accepts any of the following (resolved in order)
 }
 </div></code></pre>
 <hr>
-<h2 id="8-public-key">8. Public Key</h2>
+<h2 id="9-public-key">9. Public Key</h2>
 <hr>
 <h3 id="get-accountspublic-key">GET /accounts/public-key/</h3>
 <p><strong>Description:</strong> Returns the RSA public key used for JWT verification (RS256 algorithm). Frontends can use this to verify token signatures locally.</p>
@@ -1488,7 +1617,7 @@ The <code>username</code> field accepts any of the following (resolved in order)
 </tbody>
 </table>
 <hr>
-<h2 id="9-field-availability-check">9. Field Availability Check</h2>
+<h2 id="10-field-availability-check">10. Field Availability Check</h2>
 <hr>
 <h3 id="get-accountscheck-field">GET /accounts/check-field/</h3>
 <p><strong>Description:</strong> Check if a field value is already taken. Used for real-time validation on registration and profile forms.</p>
@@ -1545,20 +1674,73 @@ The <code>username</code> field accepts any of the following (resolved in order)
 </tbody>
 </table>
 <hr>
-<h2 id="10-video-security-options">10. Video Security Options</h2>
+<h2 id="11-video-security-options">11. Video Security Options</h2>
+<hr>
+<h3 id="get-accountsvideo-security"><code>GET /accounts/video-security/</code></h3>
+<p><strong>Description:</strong> List video security options (platform fee per student). SiteOwner only — used when assigning security settings to teachers.</p>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Query Parameters:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>search</code></td>
+<td>String</td>
+<td>Filter by name</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"price_per_student"</span>: <span class="hljs-string">"String (Decimal)"</span>
+    }
+  ]
+}
+</div></code></pre>
 <hr>
 <h3 id="get-accountsvideo-securityid"><code>GET /accounts/video-security/&lt;id&gt;/</code></h3>
 <p><strong>Description:</strong> Retrieve a single video security option.</p>
-<p><strong>Authentication:</strong> None (public)</p>
-<p><strong>Success Response  200 OK:</strong></p>
+<p><strong>Authentication:</strong> SiteOwner</p>
+<p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"role"</span>: <span class="hljs-string">"String (siteowner|teacher|assistant|student)"</span>,
+  <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
   <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
-  <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>,
-  <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"String | null — Only for students. The 7-digit student identifier."</span>,
-  <span class="hljs-attr">"status"</span>: <span class="hljs-string">"String | null — Only for students. (pending|verified|declined|suspended_temporary|suspended_permanent)"</span>
+  <span class="hljs-attr">"price_per_student"</span>: <span class="hljs-string">"String (Decimal)"</span>
 }
 </div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+<th>Response Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>403</code></td>
+<td>Not a SiteOwner</td>
+<td><code>{&quot;detail&quot;: &quot;You do not have permission to perform this action.&quot;}</code></td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Not found</td>
+<td><code>{&quot;error&quot;: &quot;Video security option not found&quot;}</code></td>
+</tr>
+</tbody>
+</table>
 <hr>
 
 </body>

@@ -367,9 +367,657 @@ code {
   </script>
 <h1 id="edutrack-api-changelog">EduTrack API Changelog</h1>
 <blockquote>
-<p><strong>Last Updated:</strong> July 28, 2026</p>
+<p><strong>Last Updated:</strong> August 12, 2026</p>
 </blockquote>
 <p>This document tracks all changes made to the API, organized by feature area.</p>
+<hr>
+<h2 id="verified-student-gating--enrollment-blockunblock--reopen-fix--quiz-caps-aug-12-2026">Verified-Student Gating + Enrollment Block/Unblock + Reopen Fix + Quiz Caps (Aug 12, 2026)</h2>
+<h3 id="1-non-verified-students-can-no-longer-enroll-buy-or-be-approved">1. Non-verified students can no longer enroll, buy, or be approved</h3>
+<ul>
+<li><code>POST /courses/enrollments/enroll/</code> → <strong>403</strong> <code>&quot;Your account is pending approval. You cannot enroll until an administrator verifies your account.&quot;</code> when the student's status ≠ <code>verified</code>.</li>
+<li><code>POST /courses/purchases/buy/</code> → <strong>403</strong> <code>&quot;Your account must be verified before purchasing lectures.&quot;</code> when not verified.</li>
+<li><code>POST /courses/enrollments/approve/</code> (and reject→approve re-approval) <strong>skips</strong> enrollments whose student isn't verified: the row is reported in <code>errors[]</code> with <code>&quot;Student account is not verified yet.&quot;</code> and stays pending.</li>
+</ul>
+<h3 id="2-block--unblock-approved-students-per-course-with-audit-trail">2. Block / unblock approved students per course (with audit trail)</h3>
+<p>New <code>Enrollment</code> fields: <code>is_blocked</code>, <code>block_reason</code>, <code>blocked_by</code>, <code>blocked_at</code>, <code>unblocked_by</code>, <code>unblocked_at</code> (migration <code>courses/0021</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Permission</th>
+<th>Body</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /courses/enrollments/&lt;pk&gt;/block/</code></td>
+<td>Teacher/Assistant (own course) or SiteOwner</td>
+<td><code>{reason}</code> (required)</td>
+<td>Only <strong>approved</strong> enrollments; sets <code>is_blocked=True</code> + reason + who/when</td>
+</tr>
+<tr>
+<td><code>POST /courses/enrollments/&lt;pk&gt;/unblock/</code></td>
+<td>same</td>
+<td>—</td>
+<td>Clears the block (records who/when)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Access gating while blocked (403 with <code>{error, blocked: true, reason}</code>):</strong></p>
+<ul>
+<li><code>GET /courses/videos/&lt;id&gt;/play/</code> (student branch)</li>
+<li><code>POST /courses/purchases/buy/</code></li>
+<li><code>GET /courses/&lt;id&gt;/lectures/</code> (student enrolled-course view)</li>
+<li><code>GET /courses/my-lectures/</code> — blocked-course lectures are <strong>excluded</strong> from the list</li>
+</ul>
+<p><code>EnrollmentSerializer</code> now returns <code>is_blocked</code>, <code>block_reason</code>, <code>blocked_by_name</code>, <code>blocked_at</code>, <code>unblocked_by_name</code>, <code>unblocked_at</code>.</p>
+<h3 id="3-re-approve-rejected-enrollments">3. Re-approve rejected enrollments</h3>
+<p><code>POST /courses/enrollments/approve/</code> now accepts enrollments with status <strong><code>pending</code> OR <code>rejected</code></strong> (previously pending-only). <code>reject/</code> still only touches pending requests. This lets teachers approve a student who was previously rejected (e.g. after fixing a data issue).</p>
+<h3 id="4-reopen-semantics-fixed-expired-lectures">4. Reopen semantics fixed (expired lectures)</h3>
+<p><code>PATCH /courses/purchases/&lt;pk&gt;/reopen/</code> previously added <code>extra_days += 1</code> to the <strong>frozen original expiry</strong> — reopening a lecture expired 10 days ago still left it expired. Now:</p>
+<ul>
+<li><code>expires_at = max(effective_expiry, now) + 1 day</code>, and <code>extra_days = 0</code>.</li>
+<li>Reopening an expired lecture <strong>restores access for ~1 day from now</strong>; reopening an active purchase extends it by 1 day from the current expiry.</li>
+<li><code>LectureReopenLog</code> audit entry still written; still max 2 reopens; still resets <code>sessions_used</code> + deletes viewing sessions.</li>
+</ul>
+<h3 id="5-quiz-questions-capped-at-300">5. Quiz questions capped at 300</h3>
+<p><code>QuizCreateUpdateSerializer</code> rejects <code>questions</code> payloads with more than <strong>300</strong> items (400, &quot;Maximum of 300 questions allowed per quiz.&quot;) on create AND update. (Homeworks already had a 300-question cap.)</p>
+<h3 id="6-small-fixes">6. Small fixes</h3>
+<ul>
+<li>Quiz/exam submission score now capped at <strong>9999.99</strong> in <code>calculate_submission_score()</code> — prevents a 500 when many high-point questions overflow the Decimal field.</li>
+<li><code>exams/views.py</code> missing <code>get_object_or_404</code> import fixed.</li>
+<li>Cut overview now allows <strong>teachers/assistants</strong> (scoped to their own teacher's data) — see below.</li>
+</ul>
+<h3 id="7-cut-overview-accessible-to-teachersassistants-scoped">7. Cut overview accessible to teachers/assistants (scoped)</h3>
+<p><code>GET /payments/cuts/overview/</code> permission changed from SiteOwner-only to <code>IsSiteOwnerOrTeacherOrAssistant</code>. Teachers/assistants are <strong>always forced to their own teacher's data</strong> — the <code>?teacher=</code> param and <code>?search=</code> are ignored for them (their own row is returned regardless of the params). <code>lectures/</code>, <code>invoices/</code>, and invoice detail remain SiteOwner-only; <code>cuts/my/</code> remains Teacher-only.</p>
+<p><strong>Files changed:</strong> <code>courses/models.py</code> (+<code>0021</code> migration), <code>courses/views.py</code>, <code>courses/serializers.py</code>, <code>courses/urls.py</code>, <code>courses/tests.py</code>, <code>balance/views.py</code>, <code>balance/tests.py</code>, <code>quizzes/serializers.py</code>, <code>exams/views.py</code>, <code>learning/base.py</code>, docs.</p>
+<hr>
+<h2 id="bunny-stream--migration-to-library-725542-aug-2026">Bunny Stream — Migration to Library 725542 (Aug 2026)</h2>
+<p>The app was built against the old Bunny status scheme, old webhook signature, and the old library (712312). This commit migrates everything to the current official scheme, verified live against the real API and the current Bunny docs.</p>
+<h3 id="new-credentials-env--gitignored-not-committed">New credentials (<code>.env</code> — gitignored, not committed)</h3>
+<table>
+<thead>
+<tr>
+<th>Var</th>
+<th>Old</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BUNNY_STREAM_LIBRARY_ID</code></td>
+<td>712312</td>
+<td><strong>725542</strong></td>
+</tr>
+<tr>
+<td><code>BUNNY_STREAM_API_KEY</code></td>
+<td>old</td>
+<td>new full-access key</td>
+</tr>
+<tr>
+<td><code>BUNNY_STREAM_READ_ONLY_API_KEY</code></td>
+<td>old</td>
+<td>new read-only key</td>
+</tr>
+<tr>
+<td><code>BUNNY_STREAM_HOSTNAME</code></td>
+<td><code>vz-855cb49f-e03.b-cdn.net</code></td>
+<td><strong><code>vz-2fe271ec-aba.b-cdn.net</code></strong></td>
+</tr>
+<tr>
+<td><code>BUNNY_STREAM_TOKEN_AUTH_KEY</code></td>
+<td>—</td>
+<td><strong>NEW</strong> — Token authentication key from Security tab (used only if embed token auth is ever enabled)</td>
+</tr>
+</tbody>
+</table>
+<p><code>backend/settings.py</code> defaults updated to 725542 / <code>vz-2fe271ec-aba.b-cdn.net</code> (a missing env var can no longer silently fall back to the old library) + <code>BUNNY_STREAM_TOKEN_AUTH_KEY</code> added (empty default). Also added Postgres <code>CONN_MAX_AGE=300</code> + <code>CONN_HEALTH_CHECKS</code>.</p>
+<h3 id="new-official-status-scheme-0%E2%80%9310">New official status scheme (0–10)</h3>
+<p>Per the current Bunny webhook/API docs: <code>0 Queued, 1 Processing, 2 Encoding, 3 Finished, 4 Resolution finished, 5 Failed, 6 PresignedUploadStarted, 7 PresignedUploadFinished, 8 PresignedUploadFailed, 9 CaptionsGenerated, 10 TitleOrDescriptionGenerated</code>.</p>
+<ul>
+<li><code>courses/bunny.py</code>: new constants + <code>READY_STATUSES {3,4,9,10}</code>, <code>IN_PROGRESS_STATUSES {0,1,2,6,7}</code>, <code>FAILED_STATUSES {5,8}</code>.</li>
+<li><code>courses/serializers.py</code>: <code>BUNNY_STATUS_MAP</code> rewritten to the new display labels (Queued/Processing/Encoding/Finished/Ready/Failed/Uploading/Uploaded/UploadFailed/…).</li>
+<li><code>courses/models.py</code>: <code>Video.bunny_status</code> help_text updated (cosmetic).</li>
+<li><strong>Status-0 ambiguity guard:</strong> 0 now means both &quot;created, no file&quot; and &quot;queued for encoding after upload&quot;. The poller and webhook <strong>never downgrade a local uploaded state (6/7) back to 0</strong>, so a just-uploaded video can't flicker to &quot;upload needed&quot;.</li>
+</ul>
+<h3 id="behavior-changes">Behavior changes</h3>
+<ul>
+<li><code>_sync_bunny_status</code> (status polling): skips terminal states; <strong>activates on 3/4/9/10</strong>, <strong>deactivates on 5/8</strong> (was: hardcoded <code>status == 4</code>).</li>
+<li><code>VideoListCreateView.list</code>: &quot;pending to poll&quot; filter uses <code>IN_PROGRESS_STATUSES</code> (no longer polls already-failed videos).</li>
+<li><code>VideoCreateUploadView</code>: finalization/in-progress conflict checks use <code>READY_STATUSES</code>/<code>IN_PROGRESS_STATUSES</code>.</li>
+<li><code>VideoUploadCompleteView</code>: writes <strong>7 (PresignedUploadFinished)</strong> instead of old 1.</li>
+<li><strong>Webhook (<code>BunnyWebhookView</code>) — rewritten to the v1 spec:</strong>
+<ul>
+<li>New: verifies <code>X-BunnyStream-Signature-Version: v1</code> + <code>X-BunnyStream-Signature-Algorithm: hmac-sha256</code> + <code>X-BunnyStream-Signature</code> = lowercase hex HMAC-SHA256 over the <strong>exact raw body</strong> using the <strong>Read-Only API key</strong> (constant-time <code>hmac.compare_digest</code>). This matches the current official procedure exactly.</li>
+<li>Legacy <code>X-Bunny-Signature</code> (full API key) kept as a fallback for an old-configured library.</li>
+<li>Status handling: same activate/deactivate + no-downgrade-to-0 guard.</li>
+<li>Verified live: valid v1 → 200, tampered body → 403, unsigned → 403.</li>
+</ul>
+</li>
+</ul>
+<h3 id="embed-player-playback-model">Embed player (playback model)</h3>
+<p>Library 725542 uses <strong>MediaCage Basic DRM → embed-only playback</strong> (direct HLS / third-party players disabled by Bunny). The student player is Bunny's embed iframe: <code>https://player.mediadelivery.net/embed/725542/{video_id}</code>.</p>
+<ul>
+<li>New helper <code>courses.bunny.generate_embed_url(guid, expires_in=7200)</code> → unsigned embed URL, or signed with <code>?token=SHA256_HEX(BUNNY_STREAM_TOKEN_AUTH_KEY + guid + expires)&amp;expires=</code> when the token key is configured (inert until the library's Embed view token authentication is enabled).</li>
+<li><code>generate_tus_credentials()</code> unchanged — already matches the current spec.</li>
+</ul>
+<p><strong>Docs:</strong> <code>BUNNY_STREAM_FRONTEND.md</code> fully synced (status table, poll switch, embed playback, webhook v1, lifecycle). <code>docs/CHANGELOG.md</code> updated. <code>docs/API_STUDENT.md</code> play response note clarified.</p>
+<p><strong>Files changed:</strong> <code>backend/settings.py</code>, <code>courses/bunny.py</code>, <code>courses/views.py</code>, <code>courses/serializers.py</code>, <code>courses/models.py</code>, <code>docs/BUNNY_STREAM_FRONTEND.md</code>, <code>docs/CHANGELOG.md</code>, <code>.env.example</code> (token key documented).</p>
+<hr>
+<h2 id="video-play-endpoint--signed-embed-url-aug-2026">Video Play Endpoint — Signed Embed URL (Aug 2026)</h2>
+<p><code>GET /courses/videos/&lt;id&gt;/play/</code> now returns the embed iframe URL in addition to the raw playlist URL:</p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"playback_url"</span>: <span class="hljs-string">"…/playlist.m3u8"</span>,
+  <span class="hljs-attr">"embed_url"</span>: <span class="hljs-string">"https://player.mediadelivery.net/embed/725542/{guid}?token=…&amp;expires=…"</span>,
+  <span class="hljs-attr">"token"</span>: <span class="hljs-string">"… | null"</span>,
+  <span class="hljs-attr">"expires_at"</span>: <span class="hljs-number">1721400000</span>,
+  <span class="hljs-attr">"expires_in"</span>: <span class="hljs-number">7200</span>
+}
+</div></code></pre>
+<ul>
+<li><code>embed_url</code> is signed (<code>SHA256_HEX(BUNNY_STREAM_TOKEN_AUTH_KEY + guid + expires)</code>) when the token key is configured; otherwise <code>token</code>/<code>expires_at</code> are <code>null</code> and the embed URL is unsigned.</li>
+<li><strong>Student tokens are tied to the active viewing session:</strong> <code>expires_in = max(active_session.remaining_seconds + 600, 3600)</code> — a shared embed URL dies with the student's 6-hour session window (15-min buffer so a viewer mid-video isn't cut off at the window end).</li>
+<li>Teachers/assistants/siteowner previews get the flat 2-hour default (<code>expires_in = 7200</code>).</li>
+</ul>
+<p><strong>Files changed:</strong> <code>courses/views.py</code> (<code>VideoPlayView</code>), <code>docs/API_STUDENT.md</code>, <code>docs/BUNNY_STREAM_FRONTEND.md</code>, <code>docs/CHANGELOG.md</code>.</p>
+<hr>
+<h2 id="students-progress--video-meta--per-student-watch-details-aug-2026">Students Progress — Video Meta + Per-Student Watch Details (Aug 2026)</h2>
+<p><code>GET /courses/lectures/&lt;pk&gt;/students-progress/</code> now exposes per-video watch details (purely additive — nothing renamed/removed):</p>
+<ul>
+<li><strong>Top-level <code>videos</code> meta</strong> (same pattern as <code>homeworks</code>/<code>quizzes</code>): <code>[{id, name, order}]</code> — all videos in the lecture, ordered by <code>order</code>.</li>
+<li><strong>Per-student <code>watch.videos</code></strong>: one entry per lecture video, aligned to the meta order, for <strong>every</strong> row — never-watched videos use defaults:</li>
+</ul>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"video_id"</span>: <span class="hljs-number">30</span>,
+  <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-number">540</span>,
+  <span class="hljs-attr">"cumulative_watch_seconds"</span>: <span class="hljs-number">520</span>,
+  <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-number">600</span>,
+  <span class="hljs-attr">"is_completed"</span>: <span class="hljs-literal">true</span>,
+  <span class="hljs-attr">"last_watched_at"</span>: <span class="hljs-string">"2026-08-11T09:00:00Z"</span>,
+  <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-number">86.7</span>
+}
+</div></code></pre>
+<ul>
+<li><code>progress_percentage</code> = <code>cumulative_watch_seconds / duration_seconds × 100</code>, capped at 100, rounded to 1 decimal, <code>0</code> when duration is null (null-safe).</li>
+<li>Fields map 1:1 to <code>VideoWatchProgress</code>; the per-video map is built in one query, so there's no N+1.</li>
+</ul>
+<p><strong>Files changed:</strong> <code>courses/views.py</code> (<code>LectureStudentsProgressView</code>), <code>courses/serializers.py</code> (<code>LectureVideoSerializer</code>, <code>StudentVideoProgressSerializer</code>, <code>StudentWatchInfoSerializer.videos</code>, <code>LectureStudentsProgressSerializer.videos</code>), <code>courses/tests.py</code> (7 new tests), <code>docs/API_TEACHER.md</code>.</p>
+<hr>
+<h2 id="course-eligibility-gating--public-seo-catalog--public-stats-aug-2026">Course Eligibility Gating + Public SEO Catalog + Public Stats (Aug 2026)</h2>
+<h3 id="1-get-courses-is-now-auth-only-in-all-cases-teacher-included">1. <code>GET /courses/</code> is now auth-only in ALL cases (<code>?teacher=</code> included)</h3>
+<ul>
+<li><code>CourseListCreateView.get_permissions</code> → <code>IsAuthenticated</code> for every GET (previously <code>?teacher=</code> was public). Anonymous browsing moved to the new public endpoints below.</li>
+<li><strong>Student eligibility filter:</strong> when the requester is a student, the list is filtered to courses they may enroll in (grade, and subject's school_type/division — mirroring <code>Enrollment.clean()</code> via the new <code>course_eligibility()</code> helper in <code>courses/serializers.py</code>).</li>
+<li><code>GET /courses/topics/</code>, <code>GET /courses/videos/</code>, <code>GET /courses/videos/&lt;id&gt;/</code> now require authentication (locks anonymous topic/video leaks; writes still teacher-only).</li>
+</ul>
+<h3 id="2-eligibility-field-in-course-responses">2. <code>eligibility</code> field in course responses</h3>
+<p><code>CourseListSerializer</code>, <code>CourseSerializer</code>, and <code>GET /courses/&lt;id&gt;/preview/</code> now return <code>eligibility: {eligible: bool, reason: 'grade'|'division'|'school_type'|null}</code> <strong>only for authenticated students</strong> (<code>null</code> otherwise). The frontend can hide &quot;Enroll&quot; and show the reason pre-submit.</p>
+<h3 id="3-public-seo-endpoints-no-auth-no-pricesvideos-no-student-data">3. Public SEO endpoints (no auth, no prices/videos, no student data)</h3>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /courses/public/</code></td>
+<td>Public course list — filters <code>subject</code>/<code>teacher</code>/<code>grade</code> + <code>search</code>; returns <code>{id, name, description, cover_picture, teacher, grade, subject, topic_count, total_lectures}</code> (no prices/videos)</td>
+</tr>
+<tr>
+<td><code>GET /courses/public/&lt;pk&gt;/</code></td>
+<td>Public course detail — topics + lecture <strong>names only</strong> (includes topic <code>picture</code>); no prices, no video IDs, no Bunny data</td>
+</tr>
+<tr>
+<td><code>GET /accounts/public/stats/</code></td>
+<td>Landing-page stats: <code>{teacher_count, course_count, subject_count}</code> — <strong>student counts intentionally excluded</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="4-public-teacher-list-gains-coursescount">4. Public teacher list gains <code>courses_count</code></h3>
+<p><code>GET /accounts/public/teachers/</code> now annotates and returns <code>courses_count</code> (number of <strong>active</strong> courses per teacher, <code>0</code> default).</p>
+<p><strong>Tests:</strong> <code>courses/tests.py</code> + <code>accounts/tests.py</code> — replaced the old &quot;public with teacher filter&quot; test with auth-required + eligibility tests, added public list/detail (no prices), public stats, and <code>courses_count</code> tests.</p>
+<p><strong>Files changed:</strong> <code>courses/views.py</code>, <code>courses/serializers.py</code>, <code>courses/urls.py</code>, <code>accounts/views.py</code>, <code>accounts/serializers.py</code>, <code>accounts/urls.py</code>, <code>courses/tests.py</code>, <code>accounts/tests.py</code>, <code>docs/API_PUBLIC.md</code>, <code>docs/API_OVERVIEW.md</code>, <code>docs/API_STUDENT.md</code>, <code>docs/CHANGELOG.md</code>.</p>
+<hr>
+<h2 id="question-points-capped-at-20-aug-2026">Question Points Capped at 20 (Aug 2026)</h2>
+<p>Per-question points are now capped at <strong>20</strong> for all three assessment types:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quiz/Exam question (<code>BaseQuestion.points_override</code>)</td>
+<td>nullable integer</td>
+<td><code>null</code> → 1 point; max <strong>20</strong></td>
+</tr>
+<tr>
+<td>Homework bubble question (<code>HomeworkBubbleQuestion.points</code>)</td>
+<td>integer, default 1</td>
+<td>max <strong>20</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Enforced at the <strong>model level</strong> (<code>MaxValueValidator(20)</code>, message &quot;Points per question cannot exceed 20.&quot;) — applies to Django admin and all serializer flows automatically.</li>
+<li>Enforced at the <strong>API level</strong> for inline question payloads (<code>QuizQuestionInlineSerializer</code>/<code>ExamQuestionInlineSerializer.points_override</code> now <code>max_value=20</code>) — <code>POST/PUT/PATCH</code> of a question with <code>points_override &gt; 20</code> returns <code>400</code>.</li>
+<li>Homeworks: the ModelSerializer picks up the model validator, so <code>points &gt; 20</code> in homework create/update also returns <code>400</code>.</li>
+<li><code>effective_points</code>/<code>total_points</code> math unchanged (min 1 when unset).</li>
+</ul>
+<p><strong>Tests:</strong> 13 new (5 quiz + 4 exam + 4 homework): model-level reject/accept (20 OK, 21 rejected), default 1, API inline reject at 21 / accept at 20.</p>
+<p><strong>Files changed:</strong> <code>learning/base_app/models.py</code>, <code>homeworks/models.py</code>, <code>quizzes/serializers.py</code>, <code>exams/serializers.py</code>, migrations (<code>quizzes/0010</code>, <code>exams/0005</code>, <code>homeworks/0009</code>), <code>quizzes/tests.py</code>, <code>exams/tests.py</code>, <code>homeworks/tests.py</code>, <code>docs/API_TEACHER.md</code>, <code>docs/FRONTEND_BUILD_ORDER.md</code>, <code>docs/CHANGELOG.md</code>.</p>
+<hr>
+<hr>
+<hr>
+<hr>
+<hr>
+<h2 id="cut-invoice-system-siteowner-facing-aug-2026">Cut Invoice System (SiteOwner-Facing, Aug 2026)</h2>
+<p>A manual, invoice-based platform-cut system. No rule engine — the siteowner decides the cut per lecture on every invoice.</p>
+<h3 id="concept">Concept</h3>
+<ol>
+<li>Siteowner opens a Cuts page → sees per-teacher <strong>total lectures</strong>, <strong>lectures purchased</strong>, and per-course breakdown (course, grade, lectures, purchases, purchase revenue), filterable by date range.</li>
+<li>Siteowner creates an invoice: teacher + date range + <strong>cut per lecture</strong> (their choice).</li>
+<li>Backend snapshots <code>lectures_count</code> = purchases in the range at creation; <code>total_owed = cut_per_lecture × lectures_count</code>.</li>
+<li>Invoice shows what the teacher owes. Siteowner can mark <strong>paid</strong> / <strong>cancel</strong> (soft). Teachers see their own invoices.</li>
+</ol>
+<h3 id="new-model-cutinvoice-balancemodelspy">New model: <code>CutInvoice</code> (balance/models.py)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>teacher</code> FK → TeacherProfile</td>
+<td>Who owes</td>
+</tr>
+<tr>
+<td><code>start_date</code>, <code>end_date</code></td>
+<td>Invoice period (inclusive)</td>
+</tr>
+<tr>
+<td><code>lectures_count</code></td>
+<td><strong>Frozen snapshot</strong> of purchases in range at creation</td>
+</tr>
+<tr>
+<td><code>cut_per_lecture</code></td>
+<td>Cut entered by the siteowner (editable while unpaid)</td>
+</tr>
+<tr>
+<td><code>total_owed</code></td>
+<td><code>cut_per_lecture × lectures_count</code> (recomputed on cut edit)</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>unpaid</code> (default) / <code>paid</code> / <code>cancelled</code></td>
+</tr>
+<tr>
+<td><code>paid_at</code>, <code>note</code>, <code>created_by</code></td>
+<td>Audit + context</td>
+</tr>
+</tbody>
+</table>
+<p>Key behaviors:</p>
+<ul>
+<li><code>compute_totals()</code> counts purchases and sets totals — <strong>CREATE time only</strong>.</li>
+<li><code>recompute_total()</code> recomputes <code>total_owed</code> from the <strong>existing snapshot</strong> — editing the cut never re-counts (purchases made after the invoice snapshot are NOT pulled in).</li>
+<li><strong>Overlap prevention:</strong> an unpaid/paid invoice blocks any other invoice for the same teacher whose period intersects it (<code>start ≤ new_end AND end ≥ new_start</code>). Cancelled invoices don't block (a period can be re-invoiced after cancellation). Adjacent periods are allowed.</li>
+<li><strong>Paid lock:</strong> <code>cut_per_lecture</code> is frozen once <code>status='paid'</code> (PATCH → 400; revert to <code>unpaid</code> first).</li>
+<li>Teacher and period are <strong>immutable</strong> after creation (PATCH → 400; cancel and recreate instead).</li>
+<li><code>DELETE</code> is a soft cancel (status → <code>cancelled</code>, <code>paid_at</code> cleared, row kept).</li>
+</ul>
+<h3 id="new-endpoints-all-under-paymentscuts">New endpoints (all under <code>/payments/cuts/</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Permission</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/payments/cuts/overview/</code></td>
+<td>SiteOwner (teachers/assistants scoped since Aug 12)</td>
+<td>Per-teacher + per-course summary (<code>teacher</code>, <code>start</code>, <code>end</code> params)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/payments/cuts/lectures/</code></td>
+<td>SiteOwner</td>
+<td>Itemized purchases for preview (<code>teacher</code> required, <code>start</code>, <code>end</code>, <code>course</code> optional)</td>
+</tr>
+<tr>
+<td>GET/POST</td>
+<td><code>/payments/cuts/invoices/</code></td>
+<td>SiteOwner</td>
+<td>List (filters: <code>teacher</code>, <code>status</code>, <code>start</code>, <code>end</code>) / create</td>
+</tr>
+<tr>
+<td>GET/PATCH/DELETE</td>
+<td><code>/payments/cuts/invoices/&lt;pk&gt;/</code></td>
+<td>SiteOwner</td>
+<td>Detail / edit cut·note·status / soft-cancel</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/payments/cuts/my/</code></td>
+<td>Teacher</td>
+<td>Teacher's own invoices (unpaid + paid; cancelled hidden)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Overview response shape (per teacher):</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"teacher_id"</span>: <span class="hljs-number">5</span>,
+  <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany"</span>,
+  <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-number">42</span>,
+  <span class="hljs-attr">"purchased_count"</span>: <span class="hljs-number">320</span>,
+  <span class="hljs-attr">"outstanding_total"</span>: <span class="hljs-string">"6400.00"</span>,
+  <span class="hljs-attr">"paid_total"</span>: <span class="hljs-string">"1200.00"</span>,
+  <span class="hljs-attr">"courses"</span>: [
+    {
+      <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">28</span>,
+      <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+      <span class="hljs-attr">"grade_name"</span>: <span class="hljs-string">"3rd Secondary"</span>,
+      <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-number">24</span>,
+      <span class="hljs-attr">"purchased_count"</span>: <span class="hljs-number">210</span>,
+      <span class="hljs-attr">"purchased_revenue"</span>: <span class="hljs-string">"8400.00"</span>
+    }
+  ]
+}
+</div></code></pre>
+<p><strong>Invoice create body:</strong> <code>{teacher, start_date, end_date, cut_per_lecture, note?}</code> → 201 with computed <code>lectures_count</code> / <code>total_owed</code>.</p>
+<p><strong>Invoice PATCH rules:</strong> <code>cut_per_lecture</code> (recompute, blocked when paid) | <code>note</code> | <code>status</code> (<code>paid</code> → sets <code>paid_at</code>; <code>unpaid</code>/<code>cancelled</code> → clears it). <code>teacher</code>/<code>start_date</code>/<code>end_date</code> are locked.</p>
+<h3 id="teacher-dashboard">Teacher dashboard</h3>
+<p><code>GET /courses/teacher/dashboard/</code> summary now includes <code>outstanding_cut</code> (string decimal — sum of the teacher's unpaid invoices).</p>
+<h3 id="admin">Admin</h3>
+<p><code>CutInvoiceAdmin</code> registered in balance/admin.py — fully read-only (add/delete disabled).</p>
+<h3 id="tests">Tests</h3>
+<p>47 new tests in <code>balance/tests.py</code>: model math + snapshot semantics, overview correctness + per-course breakdown, range/both-required/invalid-date/404 cases, full role-permission matrix (anonymous/teacher/assistant/student/siteowner × every endpoint), invoice lifecycle (create math, zero purchases, start&gt;end, negative cut, overlap/contained/adjacent/redo-after-cancel, patch cut vs frozen count, note-only patch, mark paid + paid_at, revert + clear, cut-edit-when-paid blocked, teacher/period change blocked, soft delete, list filters).</p>
+<p><strong>Files changed:</strong> <code>balance/models.py</code>, <code>balance/serializers.py</code>, <code>balance/views.py</code>, <code>balance/urls.py</code>, <code>balance/admin.py</code>, <code>balance/tests.py</code>, <code>balance/migrations/0013_cutinvoice.py</code>, <code>courses/views.py</code> (TeacherDashboardView), docs.</p>
+<hr>
+<h2 id="cut-endpoints--search-support-aug-2026">Cut Endpoints — Search Support (Aug 2026)</h2>
+<p>All cut-invoice list endpoints now support a <code>?search=</code> parameter (case-insensitive, partial):</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th><code>?search=</code> matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /payments/cuts/overview/</code></td>
+<td>teacher name</td>
+</tr>
+<tr>
+<td><code>GET /payments/cuts/lectures/</code></td>
+<td>student name (en/ar), student code, lecture name, course name</td>
+</tr>
+<tr>
+<td><code>GET /payments/cuts/invoices/</code></td>
+<td>teacher name, note</td>
+</tr>
+<tr>
+<td><code>GET /payments/cuts/my/</code></td>
+<td>note</td>
+</tr>
+</tbody>
+</table>
+<p><code>?search=</code> combines with all existing filters (<code>teacher</code>, <code>status</code>, <code>start</code>/<code>end</code>, <code>course</code>). The overview remains unpaginated by design (one row per teacher — the frontend computes the summary cards from the full response); lectures/invoices/my stay paginated.</p>
+<p>17 new tests cover: search by each field, case-insensitivity, partial match, no-match → empty, and search combined with range/status/course filters.</p>
+<p><strong>Files changed:</strong> <code>balance/views.py</code>, <code>balance/tests.py</code>, docs.</p>
+<hr>
+<h2 id="cut-invoices--discount-paid-note-gross-total-overview-detail-mode-aug-2026">Cut Invoices — Discount, Paid Note, Gross Total, Overview Detail Mode (Aug 2026)</h2>
+<h3 id="new-invoice-fields">New invoice fields</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>discount</code></td>
+<td>Decimal(10,2), default 0</td>
+<td>Amount subtracted from the gross total (writable while unpaid)</td>
+</tr>
+<tr>
+<td><code>paid_note</code></td>
+<td>TextField, blank</td>
+<td>Optional note recorded when the invoice is marked paid</td>
+</tr>
+<tr>
+<td><code>gross_total</code></td>
+<td>read-only (property)</td>
+<td><code>cut_per_lecture × lectures_count</code> — before discount</td>
+</tr>
+</tbody>
+</table>
+<p><strong>New math:</strong> <code>total_owed = max(0, (cut_per_lecture × lectures_count) − discount)</code>. <code>gross_total</code> is always exposed; <code>lectures_count</code> remains a frozen snapshot.</p>
+<p><strong>Validation:</strong> <code>discount</code> cannot be negative and cannot exceed the gross total — enforced at create AND on every cut/discount edit (400 otherwise). Editing <code>discount</code> while <code>status='paid'</code> is blocked (same lock as the cut).</p>
+<p><strong>Paid lifecycle:</strong> <code>status: 'paid'</code> sets <code>paid_at</code> (and saves <code>paid_note</code> from the same PATCH); reverting to <code>unpaid</code>/<code>cancelled</code> (or DELETE) clears <code>paid_at</code> <strong>and</strong> <code>paid_note</code>.</p>
+<h3 id="overview-consolidation-kills-2-api-calls">Overview consolidation (kills 2 API calls)</h3>
+<p><code>GET /payments/cuts/overview/</code>:</p>
+<ul>
+<li>Every row now includes <code>profile_picture</code> (absolute URL or null) — the frontend no longer needs a separate teachers fetch for avatars.</li>
+<li>With <code>?teacher=&lt;id&gt;</code> the single row additionally embeds <code>lectures_count</code> and <code>lectures[]</code> — per-lecture rows (<code>lecture_id</code>, <code>lecture_name</code>, <code>topic_id</code>/<code>topic_name</code>, <code>course_id</code>/<code>course_name</code>, <code>grade_name</code>, <code>price</code>, <code>final_price</code>, <code>purchased_count</code>, <code>purchased_revenue</code>). Purchase counts respect the <code>start</code>/<code>end</code> range. The frontend's teacher-detail page reads this directly.</li>
+</ul>
+<p><strong>Invoice response now:</strong> <code>... , cut_per_lecture, discount, gross_total, total_owed, status, note, paid_note, paid_at, ...</code></p>
+<p><strong>Files changed:</strong> <code>balance/models.py</code> (+migration <code>0014</code>), <code>balance/serializers.py</code>, <code>balance/views.py</code>, <code>balance/admin.py</code>, <code>balance/tests.py</code> (20 new tests), docs.</p>
+<hr>
+<h2 id="multi-attempt-quizzes-restored-aug-2026">Multi-Attempt Quizzes Restored (Aug 2026)</h2>
+<blockquote>
+<p><strong>Supersedes the older &quot;attempt_number Removed&quot; and &quot;Single-Attempt + Submission Deletion&quot; sections below.</strong> Those sections describe behavior that was reverted and are kept only for history.</p>
+</blockquote>
+<h3 id="current-attempt-policy-authoritative">Current attempt policy (authoritative)</h3>
+<table>
+<thead>
+<tr>
+<th>Assessment</th>
+<th>Attempt policy</th>
+<th>Enforced by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Quiz</strong></td>
+<td><strong>Multi-attempt</strong> — up to <code>settings.max_attempts</code> submitted attempts (default 1)</td>
+<td><code>QuizStartView</code> counts submitted attempts and blocks when <code>max_attempts</code> is reached</td>
+</tr>
+<tr>
+<td><strong>Exam</strong></td>
+<td><strong>Single-attempt</strong> — one submission per student, ever</td>
+<td><code>ExamStartView</code> blocks if ANY submission exists (unique_together <code>exam, student</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="model-changes">Model changes</h3>
+<ul>
+<li><code>QuizSubmission.attempt_number</code> (PositiveInteger, default 1) <strong>restored</strong>.</li>
+<li><code>unique_together = ['quiz', 'student', 'attempt_number']</code> restored on <code>QuizSubmission</code>.</li>
+<li><code>ExamSubmission</code> remains <code>unique_together = ['exam', 'student']</code> (no attempt_number).</li>
+</ul>
+<h3 id="post-learningquizzesidstart-behavior-new"><code>POST /learning/quizzes/&lt;id&gt;/start/</code> behavior (new)</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An <strong>in-progress</strong> attempt exists (started, not submitted)</td>
+<td><code>400</code> — <code>{&quot;detail&quot;: &quot;You already have an active quiz attempt. Resuming it.&quot;, &quot;submission_id&quot;: X, &quot;status&quot;: &quot;in_progress&quot;}</code> — the frontend should call <code>GET /resume/</code></td>
+</tr>
+<tr>
+<td>Submitted attempts <code>&lt; settings.max_attempts</code></td>
+<td><code>200</code> — creates a new attempt (<code>attempt_number = submitted + 1</code>) and returns questions</td>
+</tr>
+<tr>
+<td>Submitted attempts <code>&gt;= settings.max_attempts</code></td>
+<td><code>400</code> — <code>&quot;You have used all your allowed attempts for this quiz. If you need to retake, ask your teacher to delete your previous submissions.&quot;</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="settingsmaxattempts-is-active-again-quizzes-only"><code>settings.max_attempts</code> is active again (quizzes only)</h3>
+<ul>
+<li><code>max_attempts</code> in <code>QuizSettings</code> is <strong>read by the backend again</strong> to gate quiz starts (default 1, any positive integer).</li>
+<li><code>max_attempts</code> in exam settings is <strong>ignored</strong> — exams are always single-attempt.</li>
+<li>The &quot;deprecated&quot; note from previous changelog entries no longer applies to quizzes.</li>
+</ul>
+<h3 id="teacher-retake-flows">Teacher retake flows</h3>
+<ul>
+<li><strong>Quiz retake:</strong> delete ONE submitted attempt (<code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code>) to free one attempt slot, or delete all to reset to attempt #1. An in-progress attempt must be deleted to start fresh.</li>
+<li><strong>Exam retake:</strong> delete the single submission (<code>DELETE /learning/exam-submissions/&lt;pk&gt;/delete/</code>).</li>
+<li><code>QuizResultsView</code> shows one row per student (all purchasers); for multi-attempt quizzes the attempt shown follows the submission ordering (<code>-submitted_at</code>, <code>-started_at</code>).</li>
+</ul>
+<p><strong>Files changed:</strong> <code>quizzes/models.py</code>, <code>quizzes/views.py</code> (<code>QuizStartView</code>), <code>quizzes/migrations/0008</code>/<code>0009</code></p>
+<hr>
+<h2 id="course-creation-now-requires-subject">Course Creation Now Requires <code>subject</code></h2>
+<ul>
+<li><code>POST /courses/</code> now requires a <strong><code>subject</code> field</strong> (Subject ID). Previously the subject was auto-derived from the teacher.</li>
+<li>Validation: the teacher must teach the selected grade <strong>and subject</strong>; the subject must be available for the grade.</li>
+<li><code>subject</code> is returned in all course serializers (<code>subject_name</code> too).</li>
+<li>Teacher and grade remain immutable on update; <strong>name is editable</strong> (still unique per teacher+grade).</li>
+</ul>
+<p><strong>Files changed:</strong> <code>courses/serializers.py</code> (<code>CourseCreateUpdateSerializer</code>), <code>courses/views.py</code></p>
+<hr>
+<h2 id="course-list--detail--auth-required-expired-session-leak-fix">Course List &amp; Detail — Auth Required (Expired-Session Leak Fix)</h2>
+<blockquote>
+<p>⚠️ <strong>PARTIALLY SUPERSEDED (Aug 2026):</strong> A later commit made <code>GET /courses/</code> <strong>auth-only in ALL cases</strong> — the <code>?teacher=</code> public path no longer exists. Anonymous browsing now uses <code>GET /courses/public/</code> + <code>GET /courses/public/&lt;pk&gt;/</code>. See <a href="#course-eligibility-gating--public-seo-catalog--public-stats-aug-2026">Course Eligibility Gating + Public SEO Catalog + Public Stats</a>.</p>
+</blockquote>
+<ul>
+<li><code>GET /courses/</code> (no <code>?teacher=</code> param) now requires authentication. With an expired token this returns <code>401</code> instead of silently returning all teachers' active courses. Public listings still work via <code>?teacher=&lt;id&gt;</code> (used by public teacher pages) and <code>GET /courses/by-subject/&lt;id&gt;/</code>.</li>
+<li><code>GET /courses/&lt;id&gt;/</code> now requires authentication (was fully public). The public course preview uses the separate <code>GET /courses/&lt;id&gt;/preview/</code> endpoint.</li>
+</ul>
+<p><strong>Files changed:</strong> <code>courses/views.py</code> (<code>CourseListCreateView</code>, <code>CourseDetailView</code>)</p>
+<hr>
+<h2 id="studentnamear-added-to-teacher-facing-responses"><code>student_name_ar</code> Added to Teacher-Facing Responses</h2>
+<p>Added the Arabic student name to:</p>
+<ul>
+<li><code>GET /learning/quizzes/&lt;id&gt;/results/</code> rows (<code>student_name_ar</code>)</li>
+<li><code>GET /learning/quizzes/&lt;id&gt;/results/</code> submission detail serializer (<code>QuizSubmissionSerializer</code>)</li>
+<li><code>GET /learning/exams/&lt;id&gt;/results/</code> (<code>ExamSubmissionSerializer</code>)</li>
+<li><code>GET /learning/homeworks/&lt;id&gt;/submissions/</code> rows (<code>student_name_ar</code>)</li>
+<li><code>GET /learning/homework-submissions/&lt;id&gt;/</code> (<code>HomeworkSubmissionDetailSerializer</code>)</li>
+</ul>
+<p><strong>Files changed:</strong> <code>quizzes/views.py</code>, <code>quizzes/serializers.py</code>, <code>exams/serializers.py</code>, <code>homeworks/views.py</code>, <code>homeworks/serializers.py</code></p>
+<hr>
+<h2 id="code-analytics--teachersiteowner-cuts-removed">Code Analytics — Teacher/SiteOwner Cuts Removed</h2>
+<p><code>GET /payments/codes/analytics/</code> now returns exactly <strong>8 fields</strong> — the revenue-split calculation was removed:</p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"total_batches"</span>: <span class="hljs-number">45</span>,
+  <span class="hljs-attr">"total_codes"</span>: <span class="hljs-number">5000</span>,
+  <span class="hljs-attr">"valid_count"</span>: <span class="hljs-number">3000</span>,
+  <span class="hljs-attr">"valid_value"</span>: <span class="hljs-string">"150000.00"</span>,
+  <span class="hljs-attr">"used_count"</span>: <span class="hljs-number">1800</span>,
+  <span class="hljs-attr">"used_value"</span>: <span class="hljs-string">"90000.00"</span>,
+  <span class="hljs-attr">"blacklisted_count"</span>: <span class="hljs-number">200</span>,
+  <span class="hljs-attr">"blacklisted_value"</span>: <span class="hljs-string">"10000.00"</span>
+}
+</div></code></pre>
+<p>No <code>teachers_cut</code> / <code>siteowner_cut</code> / <code>revenue</code> fields. The frontend should remove those analytics cards.</p>
+<p><strong>Files changed:</strong> <code>balance/views.py</code> (<code>CodeAnalyticsView</code>)</p>
+<hr>
+<h2 id="other-fixes-july%E2%80%93aug-2026">Other Fixes (July–Aug 2026)</h2>
+<ul>
+<li><code>UnboundLocalError</code> in the lecture reopen endpoint fixed.</li>
+<li>CORS restricted to <code>http://localhost:3000</code>, <code>http://127.0.0.1:3000</code>, and <code>https://online.edutrackeg.com</code> (plus matching <code>CSRF_TRUSTED_ORIGINS</code>).</li>
+<li><code>openpyxl</code> pinned to <code>3.1.5</code> (stable with Python 3.10 + codes export).</li>
+<li>Multi-subject teachers: <code>TeacherProfile.subjects</code> ManyToMany replaces the single-subject FK. Teacher create/update use <code>subjects: [ids]</code>. Public/owner serializers expose <code>subjects_detail</code> / <code>subject_names</code>.</li>
+<li>Curriculum seed overhaul: grades ordered (prep before secondary), Azhar merged into عام subjects, English split by school type, FL2 split into FR/DE/IT, Baccalaureate tracks added, <code>seed_curriculum</code> command is idempotent.</li>
+</ul>
+<hr>
+<h2 id="teacher-dashboard--expanded-with-actions-needed">Teacher Dashboard — Expanded with Actions Needed</h2>
+<h3 id="get-coursesteacherdashboard--new-expanded-endpoint"><code>GET /courses/teacher/dashboard/</code> — New expanded endpoint</h3>
+<p><strong>New consolidated dashboard endpoint</strong> that returns summary stats, action items, recent activity, and per-course breakdown in a single response.</p>
+<blockquote>
+<p>The old URL <code>GET /courses/dashboard/teacher/</code> was <strong>removed</strong> — use <code>GET /courses/teacher/dashboard/</code>.</p>
+</blockquote>
+<p><strong>Response structure (new):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Fields</th>
+<th>What's new</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>summary</code></td>
+<td><code>total_courses</code>, <code>active_courses</code>, <code>total_students</code>, <code>pending_enrollments</code>, <code>total_purchases</code>, <code>total_revenue</code></td>
+<td>Added <code>active_courses</code>, <code>pending_enrollments</code>, <code>total_purchases</code></td>
+</tr>
+<tr>
+<td><code>actions_needed</code></td>
+<td><code>pending_enrollments[]</code>, <code>ungraded_written</code></td>
+<td><strong>New</strong> — action items requiring teacher attention</td>
+</tr>
+<tr>
+<td><code>recent_enrollments</code></td>
+<td><code>{id, student_name, student_code, course_name, status, enrolled_at}</code></td>
+<td>Added <code>student_code</code></td>
+</tr>
+<tr>
+<td><code>recent_purchases</code></td>
+<td><code>{id, student_name, student_code, lecture_name, course_name, amount_paid, purchased_at}</code></td>
+<td>Added <code>student_code</code>, <code>course_name</code></td>
+</tr>
+<tr>
+<td><code>courses</code></td>
+<td><code>{id, name, is_active, enrolled_count, pending_count, purchase_count, revenue}</code></td>
+<td>Renamed from <code>course_breakdown</code>; added <code>is_active</code>, <code>pending_count</code>, renamed <code>student_count</code> → <code>enrolled_count</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>New <code>actions_needed</code> section:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"actions_needed"</span>: {
+    <span class="hljs-attr">"pending_enrollments"</span>: [
+      {
+        <span class="hljs-attr">"enrollment_id"</span>: <span class="hljs-number">1</span>,
+        <span class="hljs-attr">"student_id"</span>: <span class="hljs-number">10</span>,
+        <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Ahmed Ali / أحمد"</span>,
+        <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"1234567"</span>,
+        <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">28</span>,
+        <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary 2027"</span>,
+        <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"2026-07-30T10:00:00Z"</span>
+      }
+    ],
+    <span class="hljs-attr">"ungraded_written"</span>: {
+      <span class="hljs-attr">"total_pending"</span>: <span class="hljs-number">5</span>,
+      <span class="hljs-attr">"quizzes"</span>: [
+        { <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">94</span>, <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"Important Quiz"</span>, <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Lecture 1"</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"pending_count"</span>: <span class="hljs-number">3</span> }
+      ],
+      <span class="hljs-attr">"exams"</span>: [
+        { <span class="hljs-attr">"exam_id"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"Midterm"</span>, <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"..."</span>, <span class="hljs-attr">"pending_count"</span>: <span class="hljs-number">2</span> }
+      ]
+    }
+  }
+}
+</div></code></pre>
+<ul>
+<li><code>actions_needed.pending_enrollments</code> — <strong>full list</strong> (not capped) of pending enrollments, newest first, with student + course context for quick approve/reject.</li>
+<li><code>actions_needed.ungraded_written</code> — counts written answers with <code>written_grade=null</code> on submitted quiz/exam submissions. Each quiz/exam appears once with its <code>pending_count</code>. Empty <code>quizzes: []</code> / <code>exams: []</code> means nothing to grade.</li>
+</ul>
+<p><strong>Authentication:</strong> Teacher, Assistant (ownership-scoped)</p>
+<p><strong>Files changed:</strong> <code>courses/views.py</code> (<code>TeacherDashboardView</code>), <code>courses/urls.py</code></p>
 <hr>
 <h2 id="prerequisites-rework--quizexam-only-same-lecture-validation">Prerequisites Rework — Quiz/Exam Only, Same-Lecture Validation</h2>
 <h3 id="lectureprerequisite-changes"><code>LecturePrerequisite</code> changes</h3>
@@ -648,6 +1296,9 @@ code {
 </table>
 <hr>
 <h2 id="attemptnumber-removed">attempt_number Removed</h2>
+<blockquote>
+<p>⚠️ <strong>SUPERSEDED (Aug 2026):</strong> Multi-attempt quizzes were restored — <code>attempt_number</code> is back on <code>QuizSubmission</code>. See <a href="#multi-attempt-quizzes-restored-aug-2026">Multi-Attempt Quizzes Restored</a>. This section describes the (reverted) single-attempt era.</p>
+</blockquote>
 <p>The <code>attempt_number</code> field has been <strong>fully removed</strong> from the system. Since single-attempt is now the only supported mode, the field was redundant.</p>
 <h3 id="changes">Changes:</h3>
 <ul>
@@ -659,6 +1310,9 @@ code {
 </ul>
 <hr>
 <h2 id="single-attempt--submission-deletion">Single-Attempt + Submission Deletion</h2>
+<blockquote>
+<p>⚠️ <strong>PARTIALLY SUPERSEDED (Aug 2026):</strong> Quizzes are multi-attempt again (<code>max_attempts</code> enforced); exams remain single-attempt. The delete-submission endpoints below are still the retake mechanism. See <a href="#multi-attempt-quizzes-restored-aug-2026">Multi-Attempt Quizzes Restored</a>.</p>
+</blockquote>
 <h3 id="single-attempt-enforcement-quizzes--exams">Single-Attempt Enforcement (Quizzes + Exams)</h3>
 <p><strong>Before:</strong> <code>max_attempts</code> setting controlled how many times a student could start/submit a quiz or exam (default 1, configurable up to N). The start endpoints checked attempt count against <code>max_attempts</code>.</p>
 <p><strong>After:</strong> Students can only start a quiz/exam <strong>ONCE</strong>. No multiple attempts.</p>

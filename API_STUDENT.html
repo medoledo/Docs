@@ -444,7 +444,7 @@ code {
 <li><a href="#get-learningquizzes">GET /learning/quizzes/</a></li>
 <li>[<code>POST /learning/quizzes/&lt;id&gt;/start/](#post-learningquizzesidstart)</code></li>
 <li>[<code>POST /learning/quizzes/&lt;id&gt;/submit/](#post-learningquizzesidsubmit)</code></li>
-<li>[<code>GET /learning/quizzes/&lt;id&gt;/results/](#get-learningquizzesidresults)</code></li>
+<li>[<code>GET /learning/quiz-submissions/&lt;id&gt;/](#get-learningquiz-submissionsid)</code></li>
 </ul>
 </li>
 <li><a href="#12-exams">Exams</a>
@@ -481,9 +481,9 @@ code {
   <span class="hljs-attr">"questions"</span>: [
     {
       <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"exam_question_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"text"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"question_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"question_image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
       <span class="hljs-attr">"question_type"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"points"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"choices"</span>: [
@@ -725,6 +725,10 @@ code {
       <span class="hljs-attr">"cover_picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
       <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>,
       <span class="hljs-attr">"topic_count"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"eligibility"</span>: {
+        <span class="hljs-attr">"eligible"</span>: <span class="hljs-string">"Boolean — Whether this student may enroll (grade/school_type/division match)"</span>,
+        <span class="hljs-attr">"reason"</span>: <span class="hljs-string">"String | null — 'grade' | 'division' | 'school_type' when not eligible"</span>
+      },
       <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>
     }
   ]
@@ -751,6 +755,7 @@ code {
 <ul>
 <li>For students with a profile, results are filtered by: <code>grade</code>, <code>school_type</code> (via subject), and <code>division</code> (via subject).</li>
 <li>Students see only courses with a grade assigned.</li>
+<li><code>eligibility</code> is present only for authenticated students (<code>null</code> otherwise).</li>
 </ul>
 <hr>
 <h3 id="get-coursesidpreview"><code>GET /courses/&lt;id&gt;/preview/</code></h3>
@@ -777,6 +782,10 @@ code {
   },
   <span class="hljs-attr">"topic_count"</span>: <span class="hljs-string">"Integer"</span>,
   <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"eligibility"</span>: {
+    <span class="hljs-attr">"eligible"</span>: <span class="hljs-string">"Boolean — Whether this student may enroll (grade/school_type/division match)"</span>,
+    <span class="hljs-attr">"reason"</span>: <span class="hljs-string">"String | null — 'grade' | 'division' | 'school_type' when not eligible"</span>
+  },
   <span class="hljs-attr">"topics"</span>: [
     {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
@@ -849,6 +858,12 @@ code {
   <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"String"</span>,
   <span class="hljs-attr">"status"</span>: <span class="hljs-string">"String — pending"</span>,
   <span class="hljs-attr">"status_display"</span>: <span class="hljs-string">"String — Pending"</span>,
+  <span class="hljs-attr">"is_blocked"</span>: <span class="hljs-string">"Boolean"</span>,
+  <span class="hljs-attr">"block_reason"</span>: <span class="hljs-string">"String | null"</span>,
+  <span class="hljs-attr">"blocked_by_name"</span>: <span class="hljs-string">"String | null"</span>,
+  <span class="hljs-attr">"blocked_at"</span>: <span class="hljs-string">"DateTime | null"</span>,
+  <span class="hljs-attr">"unblocked_by_name"</span>: <span class="hljs-string">"String | null"</span>,
+  <span class="hljs-attr">"unblocked_at"</span>: <span class="hljs-string">"DateTime | null"</span>,
   <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>,
   <span class="hljs-attr">"responded_by"</span>: <span class="hljs-string">"Integer | null"</span>,
   <span class="hljs-attr">"responded_by_name"</span>: <span class="hljs-string">"String | null"</span>,
@@ -872,6 +887,11 @@ code {
 <td><code>{&quot;detail&quot;: &quot;Student profile not found.&quot;}</code></td>
 </tr>
 <tr>
+<td><code>403</code></td>
+<td>Account not verified</td>
+<td><code>{&quot;detail&quot;: &quot;Your account is pending approval. You cannot enroll until an administrator verifies your account.&quot;}</code></td>
+</tr>
+<tr>
 <td><code>400</code></td>
 <td>Already enrolled</td>
 <td><code>{&quot;detail&quot;: &quot;You are already enrolled or have a pending request for this course.&quot;}</code></td>
@@ -887,6 +907,7 @@ code {
 <ul>
 <li>A student can only have one enrollment per course (unique constraint).</li>
 <li>The student's grade must match the course's grade.</li>
+<li><strong>Only verified students can enroll</strong> — pending/declined/suspended accounts get <code>403</code>.</li>
 </ul>
 <hr>
 <h3 id="get-coursesenrollments">GET /courses/enrollments/</h3>
@@ -930,6 +951,12 @@ code {
     <span class="hljs-attr">"cover_picture"</span>: <span class="hljs-string">"String (URL) | null"</span>,
     <span class="hljs-attr">"topic_count"</span>: <span class="hljs-string">"Integer | null — Only for approved enrollments"</span>,
     <span class="hljs-attr">"total_lectures"</span>: <span class="hljs-string">"Integer | null — Only for approved enrollments"</span>,
+    <span class="hljs-attr">"is_blocked"</span>: <span class="hljs-string">"Boolean — Whether the teacher blocked this student from the course"</span>,
+    <span class="hljs-attr">"block_reason"</span>: <span class="hljs-string">"String | null — Why (when blocked)"</span>,
+    <span class="hljs-attr">"blocked_by_name"</span>: <span class="hljs-string">"String | null"</span>,
+    <span class="hljs-attr">"blocked_at"</span>: <span class="hljs-string">"DateTime | null"</span>,
+    <span class="hljs-attr">"unblocked_by_name"</span>: <span class="hljs-string">"String | null"</span>,
+    <span class="hljs-attr">"unblocked_at"</span>: <span class="hljs-string">"DateTime | null"</span>,
     <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>,
     <span class="hljs-attr">"responded_by"</span>: <span class="hljs-string">"Integer | null"</span>,
     <span class="hljs-attr">"responded_by_name"</span>: <span class="hljs-string">"String | null"</span>,
@@ -938,6 +965,9 @@ code {
   }
 ]
 </div></code></pre>
+<blockquote>
+<p><strong>Blocked courses:</strong> when <code>is_blocked</code> is <code>true</code>, the student cannot watch videos, buy lectures, or open the course — API calls return <code>403</code> with <code>{blocked: true, reason}</code>. The block is per-course and is set/removed by the teacher.</p>
+</blockquote>
 <hr>
 <h3 id="post-coursesenrollmentsidcancel"><code>POST /courses/enrollments/&lt;id&gt;/cancel/</code></h3>
 <p><strong>Description:</strong> Student cancels their own pending enrollment. The enrollment is deleted.</p>
@@ -1044,6 +1074,11 @@ code {
 <td><code>400</code></td>
 <td>No student profile</td>
 <td><code>{&quot;error&quot;: &quot;Student profile not found&quot;}</code></td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>Blocked from course</td>
+<td><code>{&quot;error&quot;: &quot;You have been blocked from this course.&quot;, &quot;blocked&quot;: true, &quot;reason&quot;: &quot;…&quot;}</code></td>
 </tr>
 <tr>
 <td><code>403</code></td>
@@ -1250,6 +1285,16 @@ code {
 </tr>
 <tr>
 <td><code>403</code></td>
+<td>Account not verified</td>
+<td><code>{&quot;detail&quot;: &quot;Your account must be verified before purchasing lectures.&quot;}</code></td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>Blocked from course</td>
+<td><code>{&quot;detail&quot;: &quot;You have been blocked from this course.&quot;, &quot;blocked&quot;: true, &quot;reason&quot;: &quot;…&quot;}</code></td>
+</tr>
+<tr>
+<td><code>403</code></td>
 <td>Not enrolled/approved</td>
 <td><code>{&quot;detail&quot;: &quot;You must be enrolled and approved in this course before purchasing lectures.&quot;}</code></td>
 </tr>
@@ -1267,7 +1312,8 @@ code {
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>Student must be enrolled and APPROVED in the course.</li>
+<li>Student must be enrolled and APPROVED in the course, and their account must be <strong>verified</strong> (pending/declined/suspended → 403).</li>
+<li>A student <strong>blocked</strong> from the course cannot purchase (<code>403</code> with <code>blocked: true</code> and the teacher's <code>reason</code>).</li>
 <li>Cannot purchase a lecture that is already active (not expired). Re-purchase is allowed after expiry.</li>
 <li>If a purchase has expired, the student can buy the lecture again (creates a new purchase with a fresh expiry).</li>
 <li>Teachers/assistants can also reopen an expired purchase to grant 1 extra day (max 2 reopens).</li>
@@ -1413,14 +1459,21 @@ code {
 <h2 id="7-video-playback">7. Video Playback</h2>
 <hr>
 <h3 id="get-coursesvideosidplay"><code>GET /courses/videos/&lt;id&gt;/play/</code></h3>
-<p><strong>Description:</strong> Get a playback URL for a video. Enforces purchase check, expiry, active viewing session check, and prerequisites before returning the URL. With MediaCage Basic DRM enabled, the URL is a direct HLS manifest — no token needed since DRM handles encryption.</p>
+<p><strong>Description:</strong> Get a playback URL for a video. Enforces purchase check, expiry, active viewing session check, and prerequisites before returning the URL. Library 725542 uses MediaCage Basic DRM → the actual playback happens in Bunny's embed iframe; use <strong><code>embed_url</code></strong>. <code>playback_url</code> is the direct HLS manifest, kept for preview/dev contexts.</p>
 <p><strong>Authentication:</strong> Student (must have purchased the lecture)</p>
 <p><strong>Request Body:</strong> None</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"playback_url"</span>: <span class="hljs-string">"String — HLS playlist URL (e.g. https://cdn/{guid}/playlist.m3u8)"</span>
+  <span class="hljs-attr">"playback_url"</span>: <span class="hljs-string">"String — HLS playlist URL (e.g. https://cdn/{guid}/playlist.m3u8)"</span>,
+  <span class="hljs-attr">"embed_url"</span>: <span class="hljs-string">"String — Bunny embed iframe URL, e.g. https://player.mediadelivery.net/embed/725542/{guid} (?token=…&amp;expires=… when token auth is enabled)"</span>,
+  <span class="hljs-attr">"token"</span>: <span class="hljs-string">"String | null — Embed token (SHA256_HEX) when token auth is configured, else null"</span>,
+  <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"Integer | null — Unix seconds the embed token expires (null when no token)"</span>,
+  <span class="hljs-attr">"expires_in"</span>: <span class="hljs-string">"Integer — Seconds the URL is valid for"</span>
 }
 </div></code></pre>
+<blockquote>
+<p><strong>Token expiry (students):</strong> the embed token is tied to the student's <strong>active 6-hour viewing session</strong> — <code>expires_in = max(session_remaining + 15 min, 1 hour)</code>. A shared embed URL dies with the session window, so a copied link cannot be reused after the student's session ends. Teachers/assistants/siteowner previews get a flat 2 hours.</p>
+</blockquote>
 <p><strong>Access Rules:</strong></p>
 <table>
 <thead>
@@ -1462,6 +1515,11 @@ code {
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>403</code></td>
+<td>Blocked from course</td>
+<td><code>{&quot;error&quot;: &quot;You have been blocked from this course.&quot;, &quot;blocked&quot;: true, &quot;reason&quot;: &quot;…&quot;}</code></td>
+</tr>
 <tr>
 <td><code>403</code></td>
 <td>Not purchased</td>
@@ -1646,7 +1704,9 @@ code {
 <p><strong>Authentication:</strong> Student (must be enrolled in the course)</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"String — e.g. '150.00'"</span>
+  <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+  <span class="hljs-attr">"balance"</span>: <span class="hljs-string">"150.00"</span>
 }
 </div></code></pre>
 <p><strong>Error Responses:</strong></p>
@@ -2039,7 +2099,8 @@ code {
         <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
         <span class="hljs-attr">"score_visibility"</span>: <span class="hljs-string">"string (immediate|manual)"</span>,
         <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"string (immediate|manual)"</span>,
-        <span class="hljs-attr">"question_order"</span>: <span class="hljs-string">"string (fixed|random)"</span>
+        <span class="hljs-attr">"question_order"</span>: <span class="hljs-string">"string (fixed|random)"</span>,
+        <span class="hljs-attr">"max_attempts"</span>: <span class="hljs-string">"integer — Number of allowed attempts (quizzes are multi-attempt)"</span>
       },
       <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
       <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,
@@ -2064,7 +2125,7 @@ code {
 <tbody>
 <tr>
 <td><strong>Not started</strong> (no purchase or no attempt)</td>
-<td>Only: <code>id</code>, <code>title</code>, <code>description</code>, <code>total_points</code> — <strong>questions and settings are hidden</strong></td>
+<td><code>id</code>, <code>title</code>, <code>description</code>, <code>total_points</code>, <code>question_count</code>, <code>settings</code> — <strong>questions are hidden</strong></td>
 </tr>
 <tr>
 <td><strong>Has started</strong> (active or submitted attempt)</td>
@@ -2080,11 +2141,11 @@ code {
 <p><strong>Notes:</strong></p>
 <ul>
 <li><code>correct_answer</code> (<code>is_correct</code>) on choices is NEVER shown to students. Teachers only.</li>
-<li>If you haven't started the quiz, the response uses <code>QuizStudentDetailSerializer</code> which omits <code>quiz_questions</code> and <code>settings</code>.</li>
+<li>If you haven't started the quiz, the response uses <code>QuizStudentDetailSerializer</code> which omits <code>quiz_questions</code> but still includes <code>settings</code> and <code>question_count</code>.</li>
 </ul>
 <hr>
 <h4 id="113-post-learningquizzesidstart">11.3 POST /learning/quizzes/<id>/start/</h4>
-<p><strong>Description:</strong> Start a quiz attempt. Timer starts counting from this moment. The returned <code>submission_id</code> is used for submitting answers and saving drafts.</p>
+<p><strong>Description:</strong> Start a quiz attempt. Timer starts counting from this moment. The returned <code>submission_id</code> is used for submitting answers and saving drafts. <strong>Quizzes are multi-attempt</strong> — one attempt per student is allowed up to <code>settings.max_attempts</code> (default 1).</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Access Checks (all must pass):</strong></p>
 <table>
@@ -2108,7 +2169,7 @@ code {
 <td>404</td>
 </tr>
 <tr>
-<td>You must not have already started this quiz</td>
+<td>Attempts remaining (<code>submitted attempts &lt; max_attempts</code>)</td>
 <td>400</td>
 </tr>
 </tbody>
@@ -2123,8 +2184,8 @@ code {
     {
       <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer — ID to use when saving drafts or submitting"</span>,
       <span class="hljs-attr">"quiz_question_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"text"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"question_image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
       <span class="hljs-attr">"question_type"</span>: <span class="hljs-string">"string (mcq_single|mcq_multiple|written)"</span>,
       <span class="hljs-attr">"points"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"choices"</span>: [
@@ -2153,7 +2214,11 @@ code {
 </tr>
 <tr>
 <td>400</td>
-<td><code>{&quot;detail&quot;: &quot;You have already started this quiz. If you need to retake, ask your teacher to delete your previous submission.&quot;}</code></td>
+<td><code>{&quot;detail&quot;: &quot;You already have an active quiz attempt. Resuming it.&quot;, &quot;submission_id&quot;: X, &quot;status&quot;: &quot;in_progress&quot;}</code> — call <code>GET /resume/</code> instead</td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>{&quot;detail&quot;: &quot;You have used all your allowed attempts for this quiz. If you need to retake, ask your teacher to delete your previous submissions.&quot;}</code></td>
 </tr>
 <tr>
 <td>404</td>
@@ -2175,8 +2240,8 @@ code {
     {
       <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"quiz_question_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"text"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"question_image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
       <span class="hljs-attr">"question_type"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"points"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"choices"</span>: [
@@ -2268,7 +2333,7 @@ code {
 </tr>
 </tbody>
 </table>
-<p><strong>Timer Behavior:</strong> If the timer has expired (elapsed time &gt; <code>timer_minutes</code> + 1 minute grace), the submission is rejected and marked as <code>is_timed_out</code>. The student must submit BEFORE time runs out.</p>
+<p><strong>Timer Behavior:</strong> If the timer has expired (elapsed time &gt;= <code>timer_minutes</code>), the submission is <strong>auto-submitted</strong> and marked <code>is_timed_out</code> with score 0; the submit request returns <code>400</code> <code>{&quot;detail&quot;: &quot;Time limit exceeded. Quiz auto-submitted with score 0.&quot;}</code>. The student must submit BEFORE time runs out.</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Request Body:</strong></p>
 <pre class="hljs"><code><div>{
@@ -2309,7 +2374,7 @@ code {
 </tr>
 <tr>
 <td>400</td>
-<td>Time limit exceeded</td>
+<td>Time limit exceeded (auto-submitted, is_timed_out=true)</td>
 </tr>
 </tbody>
 </table>
@@ -2329,6 +2394,7 @@ code {
   <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"student"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"student_name_ar"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal) | null"</span>,
   <span class="hljs-attr">"started_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
@@ -2339,7 +2405,7 @@ code {
   <span class="hljs-attr">"answers"</span>: [
     {
       <span class="hljs-attr">"quiz_question"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"selected_standalone_choice_texts"</span>: <span class="hljs-string">"array[string]"</span>,
       <span class="hljs-attr">"correct_standalone_choice_texts"</span>: <span class="hljs-string">"array[string] — Only shown if answers_visible=true"</span>,
       <span class="hljs-attr">"written_answer"</span>: <span class="hljs-string">"string"</span>,
@@ -2428,7 +2494,7 @@ code {
 </div></code></pre>
 <hr>
 <h4 id="122-post-learningexamsidstart">12.2 POST /learning/exams/<id>/start/</h4>
-<p><strong>Description:</strong> Start an exam attempt. Works identically to quiz start. Timer begins, questions are returned. The exam must be within <code>open_date</code> and <code>close_date</code> to start.</p>
+<p><strong>Description:</strong> Start an exam attempt. Works identically to quiz start. Timer begins, questions are returned. The exam must be within <code>open_date</code> and <code>close_date</code> to start. <strong>Exams are single-attempt</strong> — a student can start an exam only once, ever.</p>
 <p><strong>Authentication:</strong> Student</p>
 <p><strong>Access Checks:</strong></p>
 <table>
@@ -2473,11 +2539,11 @@ code {
 </tr>
 <tr>
 <td>403</td>
-<td><code>{&quot;detail&quot;: &quot;Exam is not available yet.&quot;}</code></td>
+<td><code>{&quot;detail&quot;: &quot;This exam is not yet open.&quot;}</code></td>
 </tr>
 <tr>
 <td>403</td>
-<td><code>{&quot;detail&quot;: &quot;Exam has already closed.&quot;}</code></td>
+<td><code>{&quot;detail&quot;: &quot;This exam has closed.&quot;}</code></td>
 </tr>
 <tr>
 <td>400</td>
@@ -2497,9 +2563,9 @@ code {
   <span class="hljs-attr">"questions"</span>: [
     {
       <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"exam_question_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"text"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"question_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"question_image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
       <span class="hljs-attr">"question_type"</span>: <span class="hljs-string">"string (mcq_single|mcq_multiple|written)"</span>,
       <span class="hljs-attr">"points"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"choices"</span>: [
@@ -2572,18 +2638,18 @@ code {
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>[
   {
-    <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"topic_picture"</span>: <span class="hljs-string">"string (URL) | null"</span>,
-    <span class="hljs-attr">"lecture_picture"</span>: <span class="hljs-string">"string (URL) | null"</span>,
-    <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"integer"</span>,
-    <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
-    <span class="hljs-attr">"price"</span>: <span class="hljs-string">"string (decimal)"</span>,
-    <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
+  <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"topic_picture"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+  <span class="hljs-attr">"lecture_picture"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+  <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"integer"</span>,
+  <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"price"</span>: <span class="hljs-string">"string (decimal)"</span>,
+  <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
     <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
     <span class="hljs-attr">"effective_expiry"</span>: <span class="hljs-string">"datetime (ISO 8601)"</span>,
     <span class="hljs-attr">"is_expired"</span>: <span class="hljs-string">"boolean"</span>,
@@ -2621,6 +2687,9 @@ code {
 </tr>
 </tbody>
 </table>
+<blockquote>
+<p><strong>Blocked courses are excluded:</strong> lectures belonging to a course where the student's approved enrollment is <strong>blocked</strong> by the teacher do not appear in this list.</p>
+</blockquote>
 <hr>
 <h3 id="get-learninghomeworks"><code>GET /learning/homeworks/</code></h3>
 <p><strong>Description:</strong> List homeworks with submission status. For students, shows all homeworks for purchased lectures including whether submitted, score, and grade visibility. (Replaces the removed <code>/homeworks/all/</code> endpoint.)</p>
@@ -2692,7 +2761,9 @@ code {
       <span class="hljs-attr">"settings"</span>: {
         <span class="hljs-attr">"timer_minutes"</span>: <span class="hljs-string">"integer"</span>,
         <span class="hljs-attr">"score_visibility"</span>: <span class="hljs-string">"string"</span>,
-        <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"string"</span>
+        <span class="hljs-attr">"answers_visibility"</span>: <span class="hljs-string">"string"</span>,
+        <span class="hljs-attr">"question_order"</span>: <span class="hljs-string">"string"</span>,
+        <span class="hljs-attr">"max_attempts"</span>: <span class="hljs-string">"integer"</span>
       },
       <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"string (not_started|in_progress|submitted)"</span>,
       <span class="hljs-attr">"submission_id"</span>: <span class="hljs-string">"integer | null"</span>,

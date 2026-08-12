@@ -373,7 +373,7 @@ code {
 <strong>Backend:</strong> Django REST Framework</p>
 </blockquote>
 <h3 id="base-url">Base URL</h3>
-<pre class="hljs"><code><div>https://edutrackonline.savekiteg.com
+<pre class="hljs"><code><div>https://apionline.edutrackeg.com
 </div></code></pre>
 <h3 id="authentication">Authentication</h3>
 <p>The API uses <strong>JWT tokens stored in HTTP-Only cookies</strong>.</p>
@@ -406,7 +406,7 @@ code {
 <p><strong>CSRF / Cross-Origin Notes:</strong></p>
 <ul>
 <li>The backend validates the <code>Origin</code> (or <code>Referer</code>) header against <code>CSRF_TRUSTED_ORIGINS</code> for cookie-based auth.</li>
-<li>Ensure your frontend origin is listed in <code>CSRF_TRUSTED_ORIGINS</code> on the backend (e.g., <code>https://eduonline-five.vercel.app</code>).</li>
+<li>Ensure your frontend origin is listed in <code>CSRF_TRUSTED_ORIGINS</code> on the backend (<code>https://online.edutrackeg.com</code> is configured).</li>
 <li>If you see <code>CSRF Failed: CSRF cookie not set</code>, the origin is not trusted.</li>
 </ul>
 <h3 id="jwt-token-structure">JWT Token Structure</h3>
@@ -490,7 +490,7 @@ code {
 }
 </div></code></pre>
 <p>However, since <code>access_token</code> is httpOnly, JavaScript cannot read it via <code>document.cookie</code>. The role is always available from the login response (<code>POST /accounts/login/</code>) and from <code>GET /accounts/me/</code>. Use <code>GET /accounts/me/</code> for session restoration on page refresh — it returns <code>{role, name, is_active, student_code, status}</code>. For students, <code>student_code</code> is the 7-digit student identifier and <code>status</code> is (<code>pending</code>, <code>verified</code>, <code>declined</code>, <code>suspended_temporary</code>, <code>suspended_permanent</code>).</p>
-<p><strong>Production domain setup:</strong> Set the environment variable <code>JWT_AUTH_COOKIE_DOMAIN=.savekiteg.com</code> on the server so cookies are shared across all subdomains (e.g., <code>eduonline.savekiteg.com</code> frontend + <code>edutrackonline.savekiteg.com</code> backend). If unset, cookies are scoped to the exact host that set them.</p>
+<p><strong>Production domain setup:</strong> Set the environment variable <code>JWT_AUTH_COOKIE_DOMAIN=.edutrackeg.com</code> on the server so cookies are shared across all subdomains (frontend <code>online.edutrackeg.com</code> + backend <code>apionline.edutrackeg.com</code>). If unset, cookies are scoped to the exact host that set them.</p>
 <h3 id="common-errors">Common Errors</h3>
 <p>These error formats are shared across all endpoints:</p>
 <table>
@@ -687,12 +687,36 @@ code {
 <td>Yes</td>
 </tr>
 <tr>
+<td><code>GET /accounts/public/stats/</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
 <td><code>GET /courses/</code></td>
 <td>Yes</td>
 <td>Yes</td>
 <td>Yes</td>
 <td>Yes</td>
-<td>Yes*</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>GET /courses/public/</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>GET /courses/public/&lt;id&gt;/</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td><code>POST /courses/</code></td>
@@ -700,6 +724,14 @@ code {
 <td>No</td>
 <td>No</td>
 <td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>GET /courses/&lt;id&gt;/</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
 <td>No</td>
 </tr>
 <tr>
@@ -714,11 +746,16 @@ code {
 </table>
 <p>| <code>GET /courses/&lt;id&gt;/lectures/</code> | No | No | No | Yes* | No |
 | <code>GET /courses/lectures/&lt;id&gt;/</code> | Yes | Yes | Yes | Yes* | No |
-| <code>GET /courses/videos/&lt;id&gt;/play/</code> | No | No | No | Yes* | No |
+| <code>GET /courses/topics/</code> | Yes | Yes | Yes | Yes | No |
+| <code>GET /courses/videos/</code> | Yes | Yes | Yes | Yes | No |
+| <code>GET /courses/videos/&lt;id&gt;/</code> | Yes | Yes | Yes | Yes | No |
+| <code>GET /courses/videos/&lt;id&gt;/play/</code> | Yes | Yes | Yes | Yes* | No |
 | <code>POST /courses/videos/&lt;id&gt;/create-upload/</code> | No | Yes | Yes | No | No |
 | <code>POST /courses/enrollments/enroll/</code> | No | No | No | Yes | No |
 | <code>POST /courses/enrollments/approve/</code> | No | Yes | Yes | No | No |
 | <code>POST /courses/enrollments/reject/</code> | No | Yes | Yes | No | No |
+| <code>POST /courses/enrollments/&lt;id&gt;/block/</code> | Yes | Yes | Yes | No | No |
+| <code>POST /courses/enrollments/&lt;id&gt;/unblock/</code> | Yes | Yes | Yes | No | No |
 | <code>GET /courses/purchases/</code> | Yes | Yes | Yes | Yes | No |
 | <code>GET /courses/my-lectures/</code> | No | No | No | Yes | No |
 | <code>GET /courses/student/dashboard/</code> | No | No | No | Yes | No |
@@ -729,13 +766,14 @@ code {
 | <code>GET /courses/progress/</code> | No | No | No | Yes* | No |
 | <code>POST /courses/progress/update/</code> | No | No | No | Yes* | No |
 | <code>GET /courses/progress/&lt;video_id&gt;/</code> | No | No | No | Yes* | No |
-| <code>GET /courses/dashboard/teacher/</code> | No | Yes | Yes | No | No |
+| <code>GET /courses/teacher/dashboard/</code> | No | Yes | Yes | No | No |
 | <code>GET /learning/homeworks/</code> | Yes | Yes | Yes | Yes* | No |
 | <code>POST /learning/homeworks/</code> | Yes | Yes | Yes | No | No |
 | <code>GET /learning/homeworks/&lt;id&gt;/submissions/</code> | No | Yes | Yes | No | No |
 | <code>POST /learning/homeworks/&lt;id&gt;/submit/</code> | No | No | No | Yes* | No |
 | <code>GET /learning/quizzes/</code> | Yes | Yes | Yes | Yes* | No |
 | <code>POST /learning/quizzes/</code> | Yes | Yes | Yes | No | No |
+| <code>GET /learning/quizzes/&lt;id&gt;/</code> | Yes | Yes | Yes | Yes* | No |
 | <code>POST /learning/quizzes/&lt;id&gt;/start/</code> | No | No | No | Yes* | No |
 | <code>POST /learning/quizzes/&lt;id&gt;/submit/</code> | No | No | No | Yes* | No |
 | <code>GET /learning/quizzes/&lt;id&gt;/results/</code> | No | Yes | Yes | No | No |
@@ -745,9 +783,9 @@ code {
 | <code>POST /learning/quizzes/&lt;id&gt;/unrelease-answers/</code> | No | Yes | Yes | No | No |
 | <code>POST /learning/quiz-submissions/&lt;id&gt;/grade-written/</code> | No | Yes | Yes | No | No |
 | <code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code> | No | Yes** | Yes** | No | No |
-| <code>GET /learning/exams/</code> | Yes | Yes | Yes | No | No |
+| <code>GET /learning/exams/</code> | Yes | Yes | Yes | Yes* | No |
 | <code>POST /learning/exams/</code> | Yes | Yes | Yes | No | No |
-| <code>GET /learning/exams/&lt;id&gt;/</code> | Yes | Yes | Yes | No | No |
+| <code>GET /learning/exams/&lt;id&gt;/</code> | Yes | Yes | Yes | Yes* | No |
 | <code>POST /learning/exams/&lt;id&gt;/start/</code> | No | No | No | Yes* | No |
 | <code>POST /learning/exams/&lt;id&gt;/submit/</code> | No | No | No | Yes* | No |
 | <code>GET /learning/exams/&lt;id&gt;/results/</code> | No | Yes | Yes | No | No |
@@ -771,11 +809,20 @@ code {
 | <code>GET /payments/codes/export/</code> | Yes | Yes | Yes | No | No |
 | <code>POST /payments/codes/request-blacklist-otp/</code> | Yes | No | No | No | No |
 | <code>POST /payments/codes/batch-blacklist/</code> | Yes | No | No | No | No |
+| <code>GET /payments/cuts/overview/</code> | Yes | Yes | Yes | No | No |
+| <code>GET /payments/cuts/lectures/</code> | Yes | No | No | No | No |
+| <code>GET /payments/cuts/invoices/</code> | Yes | No | No | No | No |
+| <code>POST /payments/cuts/invoices/</code> | Yes | No | No | No | No |
+| <code>GET /payments/cuts/invoices/&lt;id&gt;/</code> | Yes | No | No | No | No |
+| <code>PATCH /payments/cuts/invoices/&lt;id&gt;/</code> | Yes | No | No | No | No |
+| <code>DELETE /payments/cuts/invoices/&lt;id&gt;/</code> | Yes | No | No | No | No |
+| <code>GET /payments/cuts/my/</code> | No | Yes | No | No | No |
 | <code>GET /courses/&lt;id&gt;/analytics/</code> | No | Yes | Yes | No | No |
 | <code>GET /courses/&lt;id&gt;/balance/</code> | No | No | No | Yes | No |
 | <code>GET /courses/lectures/&lt;pk&gt;/available-assessments/</code> | Yes | Yes | Yes | Yes | No |
 | <code>GET /courses/lectures/&lt;pk&gt;/prerequisites/</code> | Yes | Yes | Yes | Yes | No |
 | <code>GET /courses/lectures/&lt;pk&gt;/students-progress/</code> | No | Yes | Yes | No | No |
+| <code>GET /courses/&lt;course_id&gt;/students/&lt;student_id&gt;/lectures/</code> | No | Yes | Yes | No | No |
 | <code>GET /learning/quizzes/&lt;id&gt;/resume/</code> | No | No | No | Yes | No |
 | <code>PATCH /learning/quiz-answers/&lt;id&gt;/save-draft/</code> | No | No | No | Yes | No |
 | <code>PATCH /learning/quiz-choices/&lt;id&gt;/</code> | No | Yes | Yes | No | No |
@@ -784,9 +831,10 @@ code {
 | <code>GET /learning/quizzes/&lt;pk&gt;/written-answers/</code> | No | Yes | Yes | No | No |
 | <code>GET /learning/exams/&lt;pk&gt;/written-answers/</code> | No | Yes | Yes | No | No |</p>
 <blockquote>
-<p>* Must be enrolled and approved in the relevant course<br>
+<p>* Must be enrolled and approved in the relevant course. <code>GET /courses/</code> and <code>GET /courses/&lt;id&gt;/</code> require authentication in ALL cases (even with <code>?teacher=</code>); anonymous course browsing is served by the public SEO endpoints <code>GET /courses/public/</code> + <code>GET /courses/public/&lt;id&gt;/</code> (no prices/videos) and <code>GET /accounts/public/stats/</code>. Students see only their enrolled courses' exams. Quizzes are multi-attempt (<code>max_attempts</code> in settings); exams are single-attempt.<br>
 ** Public users see only active courses<br>
-** Must own the course (or be the course teacher's assistant)</p>
+** Must own the course (or be the course teacher's assistant)<br>
+Cut-invoice endpoints are SiteOwner-only; <code>GET /payments/cuts/my/</code> is Teacher-only (teachers see only their own invoices).</p>
 </blockquote>
 <hr>
 <h2 id="appendix-b-enum-reference">Appendix B: Enum Reference</h2>

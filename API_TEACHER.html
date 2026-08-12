@@ -589,26 +589,36 @@ code {
 <p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
+  <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"Integer"</span>,
   <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
-  <span class="hljs-attr">"enrollments"</span>: {
-    <span class="hljs-attr">"approved"</span>: <span class="hljs-string">"Integer"</span>,
+  <span class="hljs-attr">"enrollment_stats"</span>: {
+    <span class="hljs-attr">"total_enrolled"</span>: <span class="hljs-string">"Integer — Approved enrollments"</span>,
     <span class="hljs-attr">"pending"</span>: <span class="hljs-string">"Integer"</span>,
     <span class="hljs-attr">"rejected"</span>: <span class="hljs-string">"Integer"</span>
   },
-  <span class="hljs-attr">"purchases"</span>: {
+  <span class="hljs-attr">"purchase_stats"</span>: {
     <span class="hljs-attr">"total_purchases"</span>: <span class="hljs-string">"Integer"</span>,
     <span class="hljs-attr">"total_revenue"</span>: <span class="hljs-string">"String (Decimal)"</span>
   },
-  <span class="hljs-attr">"topics"</span>: [
+  <span class="hljs-attr">"topics_stats"</span>: [
     {
+      <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"String"</span>,
-      <span class="hljs-attr">"lectures"</span>: [
-        {
-          <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span>,
-          <span class="hljs-attr">"purchase_count"</span>: <span class="hljs-string">"Integer"</span>,
-          <span class="hljs-attr">"revenue"</span>: <span class="hljs-string">"String (Decimal)"</span>
-        }
-      ]
+      <span class="hljs-attr">"lecture_count"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"purchase_count"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"revenue"</span>: <span class="hljs-string">"String (Decimal)"</span>
+    }
+  ],
+  <span class="hljs-attr">"lectures_stats"</span>: [
+    {
+      <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"topic_id"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"price"</span>: <span class="hljs-string">"String (Decimal)"</span>,
+      <span class="hljs-attr">"final_price"</span>: <span class="hljs-string">"String (Decimal)"</span>,
+      <span class="hljs-attr">"purchase_count"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"revenue"</span>: <span class="hljs-string">"String (Decimal)"</span>
     }
   ]
 }
@@ -977,7 +987,7 @@ using <code>tus-js-client</code>. <strong>No video bytes ever pass through the b
    → headers: AuthorizationSignature, AuthorizationExpire, VideoId, LibraryId
    → Zero backend CPU/RAM/bandwidth used
 4. Bunny processes the video and calls the webhook when done
-5. Frontend polls `GET /courses/videos/&lt;id&gt;/` until status=4 (Finished)
+5. Frontend polls `GET /courses/videos/&lt;id&gt;/` until a ready status (3/4)
 </div></code></pre>
 <hr>
 <h4 id="get-coursesvideos">GET /courses/videos/</h4>
@@ -1068,7 +1078,7 @@ credentials with <code>tus-js-client</code> to upload directly to Bunny — <str
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"video_id"</span>: <span class="hljs-string">"Integer — Local video ID"</span>,
   <span class="hljs-attr">"bunny_video_id"</span>: <span class="hljs-string">"String — Bunny Stream GUID"</span>,
-  <span class="hljs-attr">"library_id"</span>: <span class="hljs-string">"Integer — Bunny Stream library ID (712312)"</span>,
+  <span class="hljs-attr">"library_id"</span>: <span class="hljs-string">"Integer — Bunny Stream library ID (725542)"</span>,
   <span class="hljs-attr">"expiration_time"</span>: <span class="hljs-string">"Integer — Unix timestamp (seconds) when credentials expire"</span>,
   <span class="hljs-attr">"signature"</span>: <span class="hljs-string">"String — SHA256 hex signature for TUS AuthorizationSignature header"</span>
 }
@@ -1099,12 +1109,12 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <h2 id="7-enrollments">7. Enrollments</h2>
 <hr>
 <h4 id="post-coursesenrollmentsapprove"><code>POST /courses/enrollments/approve/</code></h4>
-<p><strong>Description:</strong> Approve pending enrollments. Supports both single and bulk approval.</p>
+<p><strong>Description:</strong> Approve pending enrollments. Supports both single and bulk approval. <strong>Rejected enrollments can also be re-approved</strong> (the approval action accepts <code>pending</code> AND <code>rejected</code> rows; rejection only accepts <code>pending</code>).</p>
 <p><strong>Authentication:</strong> Any authenticated user (teachers see own, siteowner sees all, students see active), Assistant</p>
 <p><strong>Content-Type:</strong> <code>application/json</code></p>
 <p><strong>Request Body:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"enrollment_ids"</span>: <span class="hljs-string">"[Integer] (required) — IDs of pending enrollments to approve"</span>,
+  <span class="hljs-attr">"enrollment_ids"</span>: <span class="hljs-string">"[Integer] (required) — IDs of pending/rejected enrollments to approve"</span>,
   <span class="hljs-attr">"response_note"</span>: <span class="hljs-string">"String (optional) — Note for the student"</span>
 }
 </div></code></pre>
@@ -1115,6 +1125,9 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   <span class="hljs-attr">"errors"</span>: <span class="hljs-string">"[{enrollment_id, error}]"</span>
 }
 </div></code></pre>
+<blockquote>
+<p><strong>Verified-student gate:</strong> enrollments whose student account is <strong>not verified</strong> (pending/declined/suspended) are <strong>skipped</strong> — they appear in <code>errors[]</code> as <code>&quot;Student account is not verified yet.&quot;</code> and stay <code>pending</code>. Verify the student in the SiteOwner Students page first.</p>
+</blockquote>
 <p><strong>Error Responses:</strong></p>
 <table>
 <thead>
@@ -1161,6 +1174,63 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 }
 </div></code></pre>
 <p><strong>Error Responses:</strong> Same as approve endpoint.</p>
+<hr>
+<h4 id="post-coursesenrollmentspkblock"><code>POST /courses/enrollments/&lt;pk&gt;/block/</code></h4>
+<p><strong>Description:</strong> Temporarily block an <strong>approved</strong> student from the whole course. While blocked, the student gets <code>403 {error, blocked: true, reason}</code> on video playback, purchases, and the course-lectures page, and their lectures disappear from <code>my-lectures/</code>.</p>
+<p><strong>Authentication:</strong> Teacher, Assistant (own course), SiteOwner</p>
+<p><strong>Content-Type:</strong> <code>application/json</code></p>
+<p><strong>Request Body:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"reason"</span>: <span class="hljs-string">"String (required) — Why the student is blocked"</span>
+}
+</div></code></pre>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Student blocked from the course."</span>,
+  <span class="hljs-attr">"is_blocked"</span>: <span class="hljs-literal">true</span>
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>Reason missing</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>Enrollment not approved</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>Not the course owner</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Enrollment not found</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h4 id="post-coursesenrollmentspkunblock"><code>POST /courses/enrollments/&lt;pk&gt;/unblock/</code></h4>
+<p><strong>Description:</strong> Remove the block from a student in a course (records who/when).</p>
+<p><strong>Authentication:</strong> Teacher, Assistant (own course), SiteOwner</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Student unblocked."</span>,
+  <span class="hljs-attr">"is_blocked"</span>: <span class="hljs-literal">false</span>
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong> Same as block endpoint (minus the reason check).</p>
+<blockquote>
+<p><strong>Enrollment response fields (new):</strong> <code>is_blocked</code>, <code>block_reason</code>, <code>blocked_by_name</code>, <code>blocked_at</code>, <code>unblocked_by_name</code>, <code>unblocked_at</code> — available in <code>GET /courses/enrollments/</code> and the enroll response.</p>
+</blockquote>
 <hr>
 <h2 id="8-lecture-students-progress-single-endpoint">8. Lecture Students Progress (Single Endpoint)</h2>
 <hr>
@@ -1236,6 +1306,11 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   <span class="hljs-attr">"quizzes"</span>: [
     {<span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Quiz 1"</span>, <span class="hljs-attr">"total"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"max_attempts"</span>: <span class="hljs-number">1</span>}
   ],
+  <span class="hljs-attr">"videos"</span>: [
+    {<span class="hljs-attr">"id"</span>: <span class="hljs-number">30</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"Video 1"</span>, <span class="hljs-attr">"order"</span>: <span class="hljs-number">1</span>},
+    {<span class="hljs-attr">"id"</span>: <span class="hljs-number">31</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"Video 2"</span>, <span class="hljs-attr">"order"</span>: <span class="hljs-number">2</span>},
+    {<span class="hljs-attr">"id"</span>: <span class="hljs-number">32</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"Video 3"</span>, <span class="hljs-attr">"order"</span>: <span class="hljs-number">3</span>}
+  ],
   <span class="hljs-attr">"count"</span>: <span class="hljs-number">25</span>,
   <span class="hljs-attr">"next"</span>: <span class="hljs-string">"https://.../students-progress/?page=2&amp;page_size=50"</span>,
   <span class="hljs-attr">"previous"</span>: <span class="hljs-literal">null</span>,
@@ -1274,7 +1349,36 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
         <span class="hljs-attr">"watched_count"</span>: <span class="hljs-number">2</span>,
         <span class="hljs-attr">"total_videos"</span>: <span class="hljs-number">3</span>,
         <span class="hljs-attr">"completed_count"</span>: <span class="hljs-number">1</span>,
-        <span class="hljs-attr">"percentage"</span>: <span class="hljs-number">67</span>
+        <span class="hljs-attr">"percentage"</span>: <span class="hljs-number">67</span>,
+        <span class="hljs-attr">"videos"</span>: [
+          {
+            <span class="hljs-attr">"video_id"</span>: <span class="hljs-number">30</span>,
+            <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-number">540</span>,
+            <span class="hljs-attr">"cumulative_watch_seconds"</span>: <span class="hljs-number">520</span>,
+            <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-number">600</span>,
+            <span class="hljs-attr">"is_completed"</span>: <span class="hljs-literal">true</span>,
+            <span class="hljs-attr">"last_watched_at"</span>: <span class="hljs-string">"2026-08-11T09:00:00Z"</span>,
+            <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-number">86.7</span>
+          },
+          {
+            <span class="hljs-attr">"video_id"</span>: <span class="hljs-number">31</span>,
+            <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-number">0</span>,
+            <span class="hljs-attr">"cumulative_watch_seconds"</span>: <span class="hljs-number">0</span>,
+            <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-literal">null</span>,
+            <span class="hljs-attr">"is_completed"</span>: <span class="hljs-literal">false</span>,
+            <span class="hljs-attr">"last_watched_at"</span>: <span class="hljs-literal">null</span>,
+            <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-number">0</span>
+          },
+          {
+            <span class="hljs-attr">"video_id"</span>: <span class="hljs-number">32</span>,
+            <span class="hljs-attr">"progress_seconds"</span>: <span class="hljs-number">300</span>,
+            <span class="hljs-attr">"cumulative_watch_seconds"</span>: <span class="hljs-number">300</span>,
+            <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-number">600</span>,
+            <span class="hljs-attr">"is_completed"</span>: <span class="hljs-literal">false</span>,
+            <span class="hljs-attr">"last_watched_at"</span>: <span class="hljs-string">"2026-08-10T15:30:00Z"</span>,
+            <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-number">50.0</span>
+          }
+        ]
       }
     }
   ]
@@ -1316,6 +1420,10 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <tr>
 <td><code>quizzes</code></td>
 <td>Array of all quizzes for this lecture: <code>{id, title, total, max_attempts}</code></td>
+</tr>
+<tr>
+<td><code>videos</code></td>
+<td>Array of all videos in this lecture: <code>{id, name, order}</code> — same length/order as each row's <code>watch.videos</code></td>
 </tr>
 <tr>
 <td><code>count</code></td>
@@ -1380,14 +1488,18 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <td><code>watch.percentage</code></td>
 <td><code>watched_count / total_videos * 100</code></td>
 </tr>
+<tr>
+<td><code>watch.videos[]</code></td>
+<td>Per-video array matching the top-level <code>videos</code> meta (one entry per video, same order): <code>video_id</code>, <code>progress_seconds</code>, <code>cumulative_watch_seconds</code>, <code>duration_seconds</code> (nullable), <code>is_completed</code> (bool), <code>last_watched_at</code> (ISO or null), <code>progress_percentage</code> (0–100, <code>cumulative/duration</code>, 1 decimal, null-safe → 0)</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
 <li><code>can_reopen</code> is <strong>only true</strong> when <code>is_expired=true</code> AND <code>reopen_logs.count &lt; 2</code>. Non-expired purchases always get <code>can_reopen: false</code>.</li>
 <li><code>amount_paid</code> is a snapshot from the time of purchase — never changes, even if the lecture price changes later.</li>
-<li><code>homeworks[]</code> and <code>quizzes[]</code> at the top level define what assessments exist for this lecture. The per-student arrays always match the same length and order — iterate over them together.</li>
-<li>If a lecture has <strong>no homeworks</strong>, <code>homeworks</code> is <code>[]</code>. Same for quizzes.</li>
+<li><code>homeworks[]</code>, <code>quizzes[]</code>, and <code>videos[]</code> at the top level define what content exists for this lecture. The per-student arrays always match the same length and order — iterate over them together.</li>
+<li>If a lecture has <strong>no homeworks</strong>, <code>homeworks</code> is <code>[]</code>. Same for quizzes and videos. A student with no progress rows still gets one <code>watch.videos</code> entry <strong>per video</strong> with zero/null defaults.</li>
 </ul>
 <hr>
 <h4 id="patch-coursespurchasesidreopen"><code>PATCH /courses/purchases/&lt;id&gt;/reopen/</code></h4>
@@ -1450,7 +1562,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </table>
 <p><strong>Business Rules:</strong></p>
 <ul>
-<li>Each reopen grants exactly <strong>1 extra day</strong>.</li>
+<li>Each reopen grants exactly <strong>1 day of access</strong>, set as <code>expires_at = max(effective_expiry, now) + 1 day</code> and <code>extra_days = 0</code>. Reopening an <strong>expired</strong> lecture restores access for ~1 day <strong>from now</strong> (not from the frozen original expiry); reopening an active purchase extends it by 1 day from the current expiry.</li>
 <li>Maximum <strong>2 reopens</strong> per purchase.</li>
 <li>Reopen is intended for <strong>expired</strong> purchases — the frontend should only show the reopen button when <code>can_reopen</code> is <code>true</code> (from <code>students-progress/</code> response).</li>
 <li>Teachers can only reopen lectures in their own courses.</li>
@@ -1584,7 +1696,11 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </table>
 <hr>
 <h3 id="settings-reference">Settings Reference</h3>
-<p>Same settings as quizzes (see 11.1 reference) with one addition: exams have an <strong><code>after_close</code></strong> option for both <code>score_visibility</code> and <code>answers_visibility</code> (values: <code>immediate</code>, <code>after_close</code>, <code>manual</code>). When set to <code>after_close</code>, scores/answers become visible automatically after the exam's <code>close_date</code> passes. Key difference: Exams have <code>open_date</code> and <code>close_date</code> directly on the <code>Exam</code> model, NOT in settings.</p>
+<p>Same settings as quizzes (see 11.1 reference) with one addition: exams have an <strong><code>after_close</code></strong> option for both <code>score_visibility</code> and <code>answers_visibility</code> (values: <code>immediate</code>, <code>after_close</code>, <code>manual</code>). When set to <code>after_close</code>, scores/answers become visible automatically after the exam's <code>close_date</code> passes. Key differences:</p>
+<ul>
+<li><code>max_attempts</code> is <strong>ignored for exams</strong> — exams are always single-attempt.</li>
+<li>Exams have <code>open_date</code> and <code>close_date</code> directly on the <code>Exam</code> model, NOT in settings.</li>
+</ul>
 <table>
 <thead>
 <tr>
@@ -1737,7 +1853,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <tr>
 <td><code>points_override</code></td>
 <td>Integer</td>
-<td>Points for this question (null = 1)</td>
+<td>Points for this question (null = 1). <strong>Max: 20</strong></td>
 </tr>
 <tr>
 <td><code>image</code></td>
@@ -1791,7 +1907,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <p><strong>Notes:</strong></p>
 <ul>
 <li>The <code>questions</code> field is optional. If omitted, the exam is created with no questions.</li>
-<li>On update (PUT/PATCH), if <code>questions</code> is provided, <strong>existing questions are matched by <code>id</code> and updated in-place</strong>. New questions (no <code>id</code>) are created. Questions present in the DB but absent from the payload are deleted. Blocked if submissions exist to prevent data loss.</li>
+<li>On update (PUT/PATCH), if <code>questions</code> is provided, <strong>existing questions are matched by <code>id</code> and updated in-place</strong>. New questions (no <code>id</code>) are created. Questions present in the DB but absent from the payload are deleted. Existing submissions are <strong>auto-regraded</strong> with the new data. Changing <code>question_type</code> (MCQ ↔ written) is <strong>blocked</strong> once submissions exist — delete and recreate the question instead.</li>
 <li>At least one choice must have <code>is_correct: true</code> for MCQ questions.</li>
 <li>MCQ questions should have at least 2 choices.</li>
 <li><strong>Images:</strong> Can be uploaded inline via <code>multipart/form-data</code> using the <code>image</code> field on questions and choices. When using JSON content-type, omit the <code>image</code> field (the existing image is preserved on update).</li>
@@ -1820,7 +1936,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
     <span class="hljs-attr">"question_order"</span>: <span class="hljs-string">"string"</span>,
     <span class="hljs-attr">"max_attempts"</span>: <span class="hljs-string">"integer"</span>
   },
-  <span class="hljs-attr">"quiz_questions"</span>: [
+  <span class="hljs-attr">"questions"</span>: [
     {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"order"</span>: <span class="hljs-string">"integer"</span>,
@@ -1890,7 +2006,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <td>403</td>
 </tr>
 <tr>
-<td>Max attempts not exceeded</td>
+<td>Student has already started the exam (any submission exists)</td>
 <td>400</td>
 </tr>
 </tbody>
@@ -1904,9 +2020,9 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   <span class="hljs-attr">"questions"</span>: [
     {
       <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"exam_question_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"text"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"question_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"question_image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
       <span class="hljs-attr">"question_type"</span>: <span class="hljs-string">"string (mcq_single|mcq_multiple|written)"</span>,
       <span class="hljs-attr">"points"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"choices"</span>: [
@@ -1929,9 +2045,9 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   <span class="hljs-attr">"questions"</span>: [
     {
       <span class="hljs-attr">"answer_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"exam_question_id"</span>: <span class="hljs-string">"integer"</span>,
-      <span class="hljs-attr">"text"</span>: <span class="hljs-string">"string"</span>,
-      <span class="hljs-attr">"image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
+      <span class="hljs-attr">"question_id"</span>: <span class="hljs-string">"integer"</span>,
+      <span class="hljs-attr">"question_text"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"question_image"</span>: <span class="hljs-string">"string (URL) | null"</span>,
       <span class="hljs-attr">"question_type"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"points"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"choices"</span>: [
@@ -2100,7 +2216,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </div></code></pre>
 <hr>
 <h4 id="918-delete-learningexam-submissionspkdelete">9.18 DELETE /learning/exam-submissions/<pk>/delete/</h4>
-<p><strong>Description:</strong> Delete an exam submission to allow a student to retake the exam. The student can then start and submit again as if it was their first attempt.</p>
+<p><strong>Description:</strong> Delete an exam submission to allow a student to retake the exam. The student can then start and submit again as if it was their first attempt. Exams are single-attempt, so this is the <strong>only way</strong> to give a student an exam retake.</p>
 <p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
 <p><strong>Access Control:</strong></p>
 <ul>
@@ -2132,7 +2248,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <p><strong>Business Rules:</strong></p>
 <ul>
 <li>Deleting a submission removes all answer records. The student gets a fresh start.</li>
-<li>This is the <strong>only way</strong> to give a student a retake (single-attempt enforcement).</li>
+<li>Exams are single-attempt: deleting the submission lets the student start the exam again (attempt #1).</li>
 </ul>
 <hr>
 <h4 id="917-patchput-learningexam-choicesid">9.17 PATCH/PUT /learning/exam-choices/<id>/</h4>
@@ -2248,6 +2364,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <li><code>bubble_questions</code> is optional — questions can be added/updated later via PUT/PATCH with the same body format.</li>
 <li><code>choices_count</code>: number of answer choices (4 = A/B/C/D, 5 = A/B/C/D/E, <strong>up to 8</strong>).</li>
 <li><strong>Maximum 300 bubble questions</strong> per homework.</li>
+<li><code>points</code>: points per question, <strong>1–20</strong> (max 20; default 1).</li>
 <li><code>correct_answer</code>: single answer <code>&quot;A&quot;</code> or multiple answers <code>&quot;A,C&quot;</code>. <strong>No partial credit</strong> — all must match.</li>
 <li><code>answer_explanation</code>: optional field shown to students after submission (only if <code>show_grades=true</code>).</li>
 <li>Bubble sheets are auto-graded on submission.</li>
@@ -2344,6 +2461,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
     {
       <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"student_name_ar"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"is_purchased"</span>: <span class="hljs-string">"boolean"</span>,
       <span class="hljs-attr">"purchase_id"</span>: <span class="hljs-string">"integer"</span>,
@@ -2375,6 +2493,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
   <span class="hljs-attr">"homework_title"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"student"</span>: <span class="hljs-string">"integer"</span>,
   <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
+  <span class="hljs-attr">"student_name_ar"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
   <span class="hljs-attr">"score"</span>: <span class="hljs-string">"string (decimal)"</span>,
   <span class="hljs-attr">"status"</span>: <span class="hljs-string">"string"</span>,
@@ -2570,7 +2689,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <td><code>max_attempts</code></td>
 <td>Integer</td>
 <td>1</td>
-<td>Maximum number of attempts allowed. <code>1</code> = single attempt only.</td>
+<td><strong>Enforced for quizzes</strong> — maximum number of attempts a student gets. When all attempts are used, the teacher must delete submissions (<code>DELETE /learning/quiz-submissions/&lt;pk&gt;/delete/</code>) to free a slot.</td>
 </tr>
 </tbody>
 </table>
@@ -2737,7 +2856,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <tr>
 <td><code>points_override</code></td>
 <td>Integer</td>
-<td>Points for this question (null = 1)</td>
+<td>Points for this question (null = 1). <strong>Max: 20</strong></td>
 </tr>
 <tr>
 <td><code>image</code></td>
@@ -2791,7 +2910,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <p><strong>Notes:</strong></p>
 <ul>
 <li>The <code>questions</code> field is optional. If omitted, the quiz is created with no questions.</li>
-<li>On update (PUT/PATCH), if <code>questions</code> is provided, <strong>existing questions and choices are matched by <code>id</code> and updated in-place</strong>. New items (no <code>id</code>) are created. Items present in the DB but absent from the payload are deleted. Blocked if submissions exist to prevent data loss.</li>
+<li>On update (PUT/PATCH), if <code>questions</code> is provided, <strong>existing questions and choices are matched by <code>id</code> and updated in-place</strong>. New items (no <code>id</code>) are created. Items present in the DB but absent from the payload are deleted. Existing submissions are <strong>auto-regraded</strong> with the new data. Changing <code>question_type</code> (MCQ ↔ written) is <strong>blocked</strong> once submissions exist — delete and recreate the question instead.</li>
 <li><strong>Fields omitted from an existing choice are preserved</strong> (e.g., if <code>image</code> is not in the payload, the existing image stays). This applies to both quiz and exam choices.</li>
 <li>At least one choice must have <code>is_correct: true</code> for MCQ questions.</li>
 <li>MCQ questions should have at least 2 choices.</li>
@@ -2970,6 +3089,10 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <td>400</td>
 <td>Timer expired (is_timed_out)</td>
 </tr>
+<tr>
+<td>400</td>
+<td>All attempts used (<code>max_attempts</code> reached) — delete a submission to free a slot</td>
+</tr>
 </tbody>
 </table>
 <hr>
@@ -3044,6 +3167,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
     {
       <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"integer"</span>,
       <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"string"</span>,
+      <span class="hljs-attr">"student_name_ar"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"string"</span>,
       <span class="hljs-attr">"phone_number"</span>: <span class="hljs-string">"string — Student's phone number"</span>,
       <span class="hljs-attr">"father_number"</span>: <span class="hljs-string">"string | null — Father's phone number"</span>,
@@ -3070,7 +3194,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <li>Use <code>?quiz_status=not_started</code> to find students who haven't attempted</li>
 <li>Use <code>?quiz_status=in_progress</code> to find students who started but didn't finish</li>
 <li>Use <code>?quiz_status=submitted</code> to see only completed attempts</li>
-<li>For multi-attempt quizzes, only the latest attempt per student is shown</li>
+<li>Quizzes are <strong>multi-attempt</strong> — for students with several submissions, a single attempt row is shown (the row follows the submission ordering <code>-submitted_at, -started_at</code>)</li>
 <li>Per-question answer details are available via <code>GET /learning/quiz-submissions/&lt;submission_id&gt;/</code></li>
 </ul>
 <hr>
@@ -3245,7 +3369,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </table>
 <hr>
 <h4 id="1116-delete-learningquiz-submissionspkdelete">11.16 DELETE /learning/quiz-submissions/<pk>/delete/</h4>
-<p><strong>Description:</strong> Delete a quiz submission to allow a student to retake the quiz. The student can then start and submit again as if it was their first attempt.</p>
+<p><strong>Description:</strong> Delete a quiz submission to allow a student to retake the quiz. The student can then start and submit again. Quizzes are multi-attempt (up to <code>settings.max_attempts</code>), so deleting one submission frees one attempt slot; deleting all submissions resets the student to attempt #1.</p>
 <p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
 <p><strong>Access Control:</strong></p>
 <ul>
@@ -3277,7 +3401,8 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <p><strong>Business Rules:</strong></p>
 <ul>
 <li>Deleting a submission removes all answer records. The student gets a fresh start.</li>
-<li>This is the <strong>only way</strong> to give a student a retake (single-attempt enforcement).</li>
+<li>Quizzes are multi-attempt: deleting a submission frees one attempt slot toward <code>max_attempts</code>.</li>
+<li>An in-progress (unsubmitted) attempt must also be deleted before the student can start a new one.</li>
 </ul>
 <hr>
 <hr>
@@ -3298,7 +3423,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </div></code></pre>
 <p><strong>Validation:</strong></p>
 <ul>
-<li>Accepted formats: PDF, JPG, JPEG, PNG</li>
+<li>Accepted formats: PDF, JPG, JPEG, PNG, WEBP</li>
 <li><strong>Content validation:</strong> Files are validated by their <strong>magic bytes</strong> (file header), not just the file extension. A renamed <code>.exe</code> with a <code>.pdf</code> extension is rejected. Allowed: <code>%PDF</code>, JPEG (<code>FFD8</code>), PNG (<code>89504E47</code>), WEBP (<code>RIFF...WEBP</code>).</li>
 <li>Maximum file size: 20 MB</li>
 <li>Each upload gets a <strong>unique filename</strong> (UUID-based) — files with identical names never overwrite each other</li>
@@ -3418,25 +3543,27 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <strong>Codes export:</strong> <code>GET /payments/codes/export/?batch=&lt;uuid&gt;</code> — download batch as Excel sheet.
 <strong>Export all:</strong> <code>GET /payments/codes/export/</code> — download ALL visible codes (with Teacher Name + Student Code columns).
 <strong>Codes history:</strong> <code>GET /payments/codes/history/</code> — unified audit log (redemptions + blacklists), filters: <code>?start_date=</code>, <code>?end_date=</code>, <code>?type=</code>, <code>?search=</code>, paginated, newest first.
-<strong>Codes analytics:</strong> <code>GET /payments/codes/analytics/</code> — dashboard stats (total_batches, total_codes, used/valid/blacklisted counts, teachers_cut, siteowner_cut).
+<strong>Codes analytics:</strong> <code>GET /payments/codes/analytics/</code> — dashboard stats (total_batches, total_codes, used/valid/blacklisted counts + values).
 <strong>Batch list:</strong> <code>GET /payments/codes/batches/</code> — grouped by batch_id, filters <code>?teacher=X</code>, <code>?course=X</code>.
 <strong>Batch detail:</strong> <code>GET /payments/codes/batches/&lt;uuid&gt;/</code> — individual codes with <code>code_masked</code>, <code>redeemed_value</code>.</p>
 <h4 id="post-paymentsrecharge">POST /payments/recharge/</h4>
-<p><strong>Description:</strong> Add balance to a student's account for a specific course. The student must be enrolled and approved in the course. Teacher/Assistant only.</p>
-<p><strong>Authentication:</strong> Any authenticated user (teachers see own, siteowner sees all, students see active), Assistant</p>
+<p><strong>Description:</strong> Teacher/Assistant redeems an existing recharge code <strong>on behalf of</strong> a student, adding its value to the student's course balance. The student must be enrolled and approved in the course. The transaction is recorded with <code>performed_by</code> set to the teacher/assistant, so the ledger shows who recharged.</p>
+<p><strong>Authentication:</strong> Teacher, Assistant</p>
 <p><strong>Request Body:</strong></p>
 <pre class="hljs"><code><div>{
   <span class="hljs-attr">"student"</span>: <span class="hljs-string">"Integer — Student ID (required)"</span>,
   <span class="hljs-attr">"course"</span>: <span class="hljs-string">"Integer — Course ID (required)"</span>,
-  <span class="hljs-attr">"amount"</span>: <span class="hljs-string">"String (Decimal) — Amount to add (required, must be positive)"</span>,
-  <span class="hljs-attr">"note"</span>: <span class="hljs-string">"String (Optional) — Note for the transaction"</span>
+  <span class="hljs-attr">"code"</span>: <span class="hljs-string">"String — Recharge code (required, e.g. 'X7K9-M2P4-QR1W-L5D8')"</span>
 }
 </div></code></pre>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"detail"</span>: <span class="hljs-string">"Successfully added 50.00 EGP to student balance."</span>,
+  <span class="hljs-attr">"detail"</span>: <span class="hljs-string">"Code X7K9-M2P4-QR1W-L5D8 redeemed for Ahmed. Added 50.00 EGP."</span>,
   <span class="hljs-attr">"new_balance"</span>: <span class="hljs-string">"150.00"</span>,
-  <span class="hljs-attr">"transaction_id"</span>: <span class="hljs-number">42</span>
+  <span class="hljs-attr">"transaction_id"</span>: <span class="hljs-number">42</span>,
+  <span class="hljs-attr">"code"</span>: <span class="hljs-string">"X7K9-M2P4-QR1W-L5D8"</span>,
+  <span class="hljs-attr">"value"</span>: <span class="hljs-string">"50.00"</span>,
+  <span class="hljs-attr">"recharged_by"</span>: <span class="hljs-string">"drhany"</span>
 }
 </div></code></pre>
 <p><strong>Error Responses:</strong></p>
@@ -3450,15 +3577,15 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <tbody>
 <tr>
 <td>400</td>
-<td>Missing required fields (student, course, amount)</td>
-</tr>
-<tr>
-<td>400</td>
-<td>Invalid amount or non-positive amount</td>
+<td>Missing required fields (student, course, code)</td>
 </tr>
 <tr>
 <td>400</td>
 <td>Student not enrolled/approved in the course</td>
+</tr>
+<tr>
+<td>400</td>
+<td>Code already used / blacklisted / expired / course deactivated</td>
 </tr>
 <tr>
 <td>403</td>
@@ -3466,7 +3593,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 <tr>
 <td>404</td>
-<td>Student or course not found</td>
+<td>Student, course, or code not found</td>
 </tr>
 </tbody>
 </table>
@@ -3566,43 +3693,172 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <hr>
 <h2 id="14-dashboard">14. Dashboard</h2>
 <hr>
-<h4 id="get-coursesdashboardteacher">GET /courses/dashboard/teacher/</h4>
-<p><strong>Description:</strong> Get aggregated stats for the teacher's dashboard.</p>
-<p><strong>Authentication:</strong> Any authenticated user (teachers see own, siteowner sees all, students see active), Assistant</p>
+<h4 id="get-coursesteacherdashboard">GET /courses/teacher/dashboard/</h4>
+<p><strong>Description:</strong> Get aggregated stats for the teacher's dashboard, including summary metrics, action items (pending enrollments + ungraded written answers), recent activity, and per-course breakdown.</p>
+<blockquote>
+<p><strong>Note:</strong> This is the <strong>expanded</strong> teacher dashboard endpoint.</p>
+</blockquote>
+<p><strong>Authentication:</strong> Teacher, Assistant (ownership-scoped)</p>
 <p><strong>Success Response — 200 OK:</strong></p>
 <pre class="hljs"><code><div>{
-  <span class="hljs-attr">"total_courses"</span>: <span class="hljs-string">"Integer"</span>,
-  <span class="hljs-attr">"total_students"</span>: <span class="hljs-string">"Integer"</span>,
-  <span class="hljs-attr">"total_revenue"</span>: <span class="hljs-string">"Decimal"</span>,
+  <span class="hljs-attr">"summary"</span>: {
+    <span class="hljs-attr">"total_courses"</span>: <span class="hljs-string">"Integer"</span>,
+    <span class="hljs-attr">"active_courses"</span>: <span class="hljs-string">"Integer"</span>,
+    <span class="hljs-attr">"total_students"</span>: <span class="hljs-string">"Integer"</span>,
+    <span class="hljs-attr">"pending_enrollments"</span>: <span class="hljs-string">"Integer"</span>,
+    <span class="hljs-attr">"total_purchases"</span>: <span class="hljs-string">"Integer"</span>,
+    <span class="hljs-attr">"total_revenue"</span>: <span class="hljs-string">"String (Decimal)"</span>,
+    <span class="hljs-attr">"outstanding_cut"</span>: <span class="hljs-string">"String (Decimal) — Sum of the teacher's unpaid cut invoices"</span>
+  },
+  <span class="hljs-attr">"actions_needed"</span>: {
+    <span class="hljs-attr">"pending_enrollments"</span>: [
+      {
+        <span class="hljs-attr">"enrollment_id"</span>: <span class="hljs-string">"Integer"</span>,
+        <span class="hljs-attr">"student_id"</span>: <span class="hljs-string">"Integer"</span>,
+        <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"String (en / ar)"</span>,
+        <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"String"</span>,
+        <span class="hljs-attr">"course_id"</span>: <span class="hljs-string">"Integer"</span>,
+        <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
+        <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>
+      }
+    ],
+    <span class="hljs-attr">"ungraded_written"</span>: {
+      <span class="hljs-attr">"total_pending"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"quizzes"</span>: [
+        {
+          <span class="hljs-attr">"quiz_id"</span>: <span class="hljs-string">"Integer"</span>,
+          <span class="hljs-attr">"quiz_title"</span>: <span class="hljs-string">"String"</span>,
+          <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span>,
+          <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
+          <span class="hljs-attr">"pending_count"</span>: <span class="hljs-string">"Integer"</span>
+        }
+      ],
+      <span class="hljs-attr">"exams"</span>: [
+        {
+          <span class="hljs-attr">"exam_id"</span>: <span class="hljs-string">"Integer"</span>,
+          <span class="hljs-attr">"exam_title"</span>: <span class="hljs-string">"String"</span>,
+          <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
+          <span class="hljs-attr">"pending_count"</span>: <span class="hljs-string">"Integer"</span>
+        }
+      ]
+    }
+  },
   <span class="hljs-attr">"recent_enrollments"</span>: [
     {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
-      <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"String (en / ar)"</span>,
+      <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"String"</span>,
       <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
-      <span class="hljs-attr">"status"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"status"</span>: <span class="hljs-string">"String (pending|approved|rejected)"</span>,
       <span class="hljs-attr">"enrolled_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>
     }
   ],
   <span class="hljs-attr">"recent_purchases"</span>: [
     {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
-      <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"String (en / ar)"</span>,
+      <span class="hljs-attr">"student_code"</span>: <span class="hljs-string">"String"</span>,
       <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"String"</span>,
-      <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"Decimal"</span>,
+      <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"String"</span>,
+      <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"String (Decimal)"</span>,
       <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"DateTime (ISO 8601)"</span>
     }
   ],
-  <span class="hljs-attr">"course_breakdown"</span>: [
+  <span class="hljs-attr">"courses"</span>: [
     {
       <span class="hljs-attr">"id"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"name"</span>: <span class="hljs-string">"String"</span>,
-      <span class="hljs-attr">"student_count"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"is_active"</span>: <span class="hljs-string">"Boolean"</span>,
+      <span class="hljs-attr">"enrolled_count"</span>: <span class="hljs-string">"Integer"</span>,
+      <span class="hljs-attr">"pending_count"</span>: <span class="hljs-string">"Integer"</span>,
       <span class="hljs-attr">"purchase_count"</span>: <span class="hljs-string">"Integer"</span>,
-      <span class="hljs-attr">"revenue"</span>: <span class="hljs-string">"Decimal"</span>
+      <span class="hljs-attr">"revenue"</span>: <span class="hljs-string">"String (Decimal)"</span>
     }
   ]
 }
 </div></code></pre>
+<p><strong>Field Reference:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>summary</code></td>
+<td><code>total_courses</code></td>
+<td>Total number of the teacher's courses</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td><code>active_courses</code></td>
+<td>Number of courses with <code>is_active=true</code></td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td><code>total_students</code></td>
+<td>Total approved enrollments across all courses</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td><code>pending_enrollments</code></td>
+<td>Total pending enrollment requests across all courses</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td><code>total_purchases</code></td>
+<td>Total lecture purchases across all courses</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td><code>total_revenue</code></td>
+<td>Sum of <code>amount_paid</code> across all purchases (string decimal)</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td><code>outstanding_cut</code></td>
+<td>Sum of the teacher's <code>unpaid</code> cut invoices' <code>total_owed</code> (string decimal)</td>
+</tr>
+<tr>
+<td><code>actions_needed.pending_enrollments</code></td>
+<td>—</td>
+<td>All pending enrollments (newest first) with student + course info for quick approve/reject</td>
+</tr>
+<tr>
+<td><code>actions_needed.ungraded_written</code></td>
+<td><code>total_pending</code></td>
+<td>Total ungraded written answers (quizzes + exams)</td>
+</tr>
+<tr>
+<td><code>actions_needed.ungraded_written</code></td>
+<td><code>quizzes[]</code></td>
+<td>Per-quiz pending counts: <code>{quiz_id, quiz_title, lecture_name, course_name, pending_count}</code></td>
+</tr>
+<tr>
+<td><code>actions_needed.ungraded_written</code></td>
+<td><code>exams[]</code></td>
+<td>Per-exam pending counts: <code>{exam_id, exam_title, course_name, pending_count}</code></td>
+</tr>
+<tr>
+<td><code>recent_enrollments</code></td>
+<td>—</td>
+<td>Last 10 enrollments (any status), newest first</td>
+</tr>
+<tr>
+<td><code>recent_purchases</code></td>
+<td>—</td>
+<td>Last 10 lecture purchases, newest first</td>
+</tr>
+<tr>
+<td><code>courses</code></td>
+<td>—</td>
+<td>Per-course summary: <code>{id, name, is_active, enrolled_count, pending_count, purchase_count, revenue}</code></td>
+</tr>
+</tbody>
+</table>
 <p><strong>Error Responses:</strong></p>
 <table>
 <thead>
@@ -3616,7 +3872,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <tr>
 <td><code>403</code></td>
 <td>Not teacher/assistant</td>
-<td><code>{&quot;detail&quot;: &quot;You do not have permission...&quot;}</code></td>
+<td><code>{&quot;error&quot;: &quot;Only teachers and assistants can access this dashboard&quot;}</code></td>
 </tr>
 </tbody>
 </table>
@@ -3625,11 +3881,154 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 <li>Teachers see stats for their own courses.</li>
 <li>Assistants see stats for their teacher's courses.</li>
 <li>Revenue is calculated using database-level aggregation for performance.</li>
+<li><code>pending_enrollments</code> in <code>actions_needed</code> is the full list (not limited to 10) — the frontend can show the count badge and link to the Students page.</li>
+<li><code>ungraded_written</code> counts <strong>written</strong> answers with <code>written_grade=null</code> on submitted quiz/exam submissions. Each quiz/exam is listed once with its <code>pending_count</code>; empty lists (<code>quizzes: []</code>, <code>exams: []</code>) mean nothing to grade.</li>
+<li><code>recent_enrollments</code> and <code>recent_purchases</code> are capped at 10 items each.</li>
 </ul>
 <hr>
-<h2 id="15-student-report">15. Student Report</h2>
+<h2 id="15-my-cut-invoices">15. My Cut Invoices</h2>
+<h3 id="get-paymentscutsmy">GET /payments/cuts/my/</h3>
+<p><strong>Description:</strong> Returns the authenticated teacher's own cut invoices (unpaid + paid). Cancelled invoices are hidden. Teachers cannot see other teachers' invoices, and no one else (siteowner/assistant/student) can access this endpoint.</p>
+<p><strong>Authentication:</strong> Teacher</p>
+<p><strong>Query Parameters:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>search</code></td>
+<td>String</td>
+<td>Invoice note (case-insensitive partial)</td>
+</tr>
+<tr>
+<td><code>page</code> / <code>page_size</code></td>
+<td>Integer</td>
+<td>Pagination (50/page)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Success Response — 200 OK (paginated):</strong></p>
+<h3 id="get-paymentscutsoverview-teacher-scoped">GET /payments/cuts/overview/ (teacher-scoped)</h3>
+<p>Teachers/assistants can also call the cut <strong>overview</strong> — it is automatically scoped to their own teacher's data (<code>?teacher=</code> and <code>?search=</code> are ignored; the response contains exactly one row for their teacher). Invoice management (<code>lectures/</code>, <code>invoices/</code>, detail) remains SiteOwner-only.</p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"count"</span>: <span class="hljs-number">2</span>,
+  <span class="hljs-attr">"results"</span>: [
+    {
+      <span class="hljs-attr">"id"</span>: <span class="hljs-number">12</span>,
+      <span class="hljs-attr">"teacher"</span>: <span class="hljs-number">5</span>,
+      <span class="hljs-attr">"teacher_name"</span>: <span class="hljs-string">"Dr Hany Hassanin"</span>,
+      <span class="hljs-attr">"start_date"</span>: <span class="hljs-string">"2026-08-01"</span>,
+      <span class="hljs-attr">"end_date"</span>: <span class="hljs-string">"2026-08-31"</span>,
+      <span class="hljs-attr">"lectures_count"</span>: <span class="hljs-number">320</span>,
+      <span class="hljs-attr">"cut_per_lecture"</span>: <span class="hljs-string">"20.00"</span>,
+      <span class="hljs-attr">"discount"</span>: <span class="hljs-string">"10.00"</span>,
+      <span class="hljs-attr">"gross_total"</span>: <span class="hljs-string">"6400.00"</span>,
+      <span class="hljs-attr">"total_owed"</span>: <span class="hljs-string">"6390.00"</span>,
+      <span class="hljs-attr">"status"</span>: <span class="hljs-string">"unpaid"</span>,
+      <span class="hljs-attr">"note"</span>: <span class="hljs-string">"August cut"</span>,
+      <span class="hljs-attr">"paid_note"</span>: <span class="hljs-string">""</span>,
+      <span class="hljs-attr">"paid_at"</span>: <span class="hljs-literal">null</span>,
+      <span class="hljs-attr">"created_by"</span>: <span class="hljs-number">1</span>,
+      <span class="hljs-attr">"created_at"</span>: <span class="hljs-string">"2026-08-08T10:00:00Z"</span>,
+      <span class="hljs-attr">"updated_at"</span>: <span class="hljs-string">"2026-08-08T10:00:00Z"</span>
+    }
+  ]
+}
+</div></code></pre>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403</td>
+<td>Not a teacher (siteowner/assistant/student)</td>
+</tr>
+</tbody>
+</table>
 <hr>
-<h2 id="16-lecture-prerequisites">16. Lecture Prerequisites</h2>
+<h2 id="16-student-report">16. Student Report</h2>
+<h3 id="get-coursescourseidstudentsstudentidlectures"><code>GET /courses/&lt;course_id&gt;/students/&lt;student_id&gt;/lectures/</code></h3>
+<p><strong>Description:</strong> Per-student report for one course: every visible lecture with purchase status, full purchase info (incl. <code>can_reopen</code> + reopen logs), homework/quiz status, and per-video watch progress.</p>
+<p><strong>Authentication:</strong> Teacher, Assistant (must own the course)</p>
+<p><strong>Success Response — 200 OK:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"student_id"</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">"student_name"</span>: <span class="hljs-string">"Ahmed Ali"</span>,
+  <span class="hljs-attr">"course_id"</span>: <span class="hljs-number">28</span>,
+  <span class="hljs-attr">"course_name"</span>: <span class="hljs-string">"Chemistry 3rd Secondary"</span>,
+  <span class="hljs-attr">"lectures"</span>: [
+    {
+      <span class="hljs-attr">"lecture_id"</span>: <span class="hljs-number">10</span>,
+      <span class="hljs-attr">"lecture_name"</span>: <span class="hljs-string">"Intro to Reactions"</span>,
+      <span class="hljs-attr">"topic_name"</span>: <span class="hljs-string">"Unit 1: Chemical Reactions"</span>,
+      <span class="hljs-attr">"order"</span>: <span class="hljs-number">1</span>,
+      <span class="hljs-attr">"is_purchased"</span>: <span class="hljs-literal">true</span>,
+      <span class="hljs-attr">"purchase"</span>: {
+        <span class="hljs-attr">"id"</span>: <span class="hljs-number">5</span>,
+        <span class="hljs-attr">"purchased_at"</span>: <span class="hljs-string">"2026-07-01T10:00:00Z"</span>,
+        <span class="hljs-attr">"expires_at"</span>: <span class="hljs-string">"2026-07-31T10:00:00Z"</span>,
+        <span class="hljs-attr">"effective_expiry"</span>: <span class="hljs-string">"2026-07-31T10:00:00Z"</span>,
+        <span class="hljs-attr">"is_expired"</span>: <span class="hljs-literal">false</span>,
+        <span class="hljs-attr">"amount_paid"</span>: <span class="hljs-string">"40.00"</span>,
+        <span class="hljs-attr">"extra_days"</span>: <span class="hljs-number">0</span>,
+        <span class="hljs-attr">"max_watch_count"</span>: <span class="hljs-number">4</span>,
+        <span class="hljs-attr">"sessions_used"</span>: <span class="hljs-number">1</span>,
+        <span class="hljs-attr">"sessions_remaining"</span>: <span class="hljs-number">3</span>,
+        <span class="hljs-attr">"can_reopen"</span>: <span class="hljs-literal">false</span>,
+        <span class="hljs-attr">"reopened_by_name"</span>: <span class="hljs-literal">null</span>,
+        <span class="hljs-attr">"reopen_logs"</span>: []
+      },
+      <span class="hljs-attr">"homeworks"</span>: [
+        {<span class="hljs-attr">"homework_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Week 1 HW"</span>, <span class="hljs-attr">"total_points"</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">"submitted"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"submission_id"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"score"</span>: <span class="hljs-string">"2.00"</span>, <span class="hljs-attr">"status"</span>: <span class="hljs-string">"graded"</span>}
+      ],
+      <span class="hljs-attr">"quizzes"</span>: [
+        {<span class="hljs-attr">"quiz_id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Quiz 1"</span>, <span class="hljs-attr">"total_points"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"submitted"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"submission_id"</span>: <span class="hljs-number">15</span>, <span class="hljs-attr">"score"</span>: <span class="hljs-string">"8.00"</span>, <span class="hljs-attr">"quiz_status"</span>: <span class="hljs-string">"submitted"</span>, <span class="hljs-attr">"score_visible"</span>: <span class="hljs-literal">true</span>}
+      ],
+      <span class="hljs-attr">"videos"</span>: [
+        {<span class="hljs-attr">"video_id"</span>: <span class="hljs-number">30</span>, <span class="hljs-attr">"name"</span>: <span class="hljs-string">"Video 1"</span>, <span class="hljs-attr">"order"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"is_completed"</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">"progress_percentage"</span>: <span class="hljs-string">"86.7"</span>, <span class="hljs-attr">"position_percentage"</span>: <span class="hljs-string">"96.7"</span>, <span class="hljs-attr">"duration_seconds"</span>: <span class="hljs-number">600</span>}
+      ]
+    }
+  ]
+}
+</div></code></pre>
+<p><strong>Notes:</strong></p>
+<ul>
+<li><code>purchase</code> is <code>null</code> when the student hasn't bought the lecture.</li>
+<li>Only <strong>visible</strong> lectures are returned (hidden ones are excluded).</li>
+<li><code>quiz_status</code>: <code>not_started</code> | <code>in_progress</code> | <code>submitted</code>; <code>score</code> is hidden unless <code>score_visible</code>.</li>
+<li><code>progress_percentage</code> = cumulative/duration; <code>position_percentage</code> = furthest position/duration (both <code>'0.00'</code> when never watched).</li>
+</ul>
+<p><strong>Error Responses:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>403</code></td>
+<td>Not the course owner (<code>{&quot;error&quot;: &quot;Not your course&quot;}</code>)</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Course or student not found</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="17-lecture-prerequisites">17. Lecture Prerequisites</h2>
 <p>Lecture prerequisites gate video access behind assessment scores. A student cannot play a lecture's videos until they achieve the <code>passing_score</code> on the specified quiz or exam.</p>
 <p>When the teacher is setting prerequisites for a lecture, they need to know what assessments exist for that lecture. This single endpoint returns all available quizzes and exams in one call — so the frontend doesn't need separate API calls.</p>
 <blockquote>
@@ -3816,7 +4215,7 @@ title on Bunny Stream</strong> so the Bunny dashboard stays in sync.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="17-session-based-viewing-limits">17. Session-Based Viewing Limits</h2>
+<h2 id="18-session-based-viewing-limits">18. Session-Based Viewing Limits</h2>
 <p>Each lecture enforces a <strong>maximum viewing session limit</strong> (default: 4). Instead of per-video tracking, the system uses 6-hour viewing sessions:</p>
 <ol>
 <li>Student clicks &quot;Start watching&quot; → 1 session consumed from <code>max_watch_count</code> (default 4)</li>
